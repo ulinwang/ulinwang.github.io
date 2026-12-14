@@ -9,6 +9,7 @@ backend:
 # local_backend: true
 site_url: https://youlinwang.vercel.app
 display_url: https://youlinwang.vercel.app
+logo_url: /icon.svg
 locale: zh_Hans
 media_folder: public/uploads
 public_folder: /uploads
@@ -78,15 +79,22 @@ collections:
       - label: 装帧颜色
         name: cover_tone
         widget: select
-        default: plum
+        default: ink
         options:
-          - { label: 南大紫, value: plum }
-          - { label: 墨黑, value: ink }
-          - { label: 棉麻色, value: linen }
-          - { label: 丁香灰, value: mauve }
+          - { label: 薄荷绿, value: mint }
+          - { label: 杏橙, value: apricot }
+          - { label: 晴空蓝, value: sky }
+          - { label: 奶油黄, value: butter }
+          - { label: 玫瑰粉, value: rose }
+          - { label: 海蓝, value: ocean }
+          - { label: 珊瑚红, value: coral }
+          - { label: 松叶绿, value: leaf }
+          - { label: 蓝黑, value: ink }
+          - { label: 亚麻色, value: linen }
+          - { label: 雾灰, value: mist }
           - { label: 珍珠白, value: pearl }
-          - { label: 赭石, value: ochre }
-          - { label: 酒红, value: wine }
+          - { label: 银灰, value: silver }
+          - { label: 石墨, value: graphite }
       - { label: 封面插画, name: cover, widget: image, required: false, hint: 留空使用原创几何图形 }
       - { label: 简介, name: description, widget: text }
       - { label: 简介（英文）, name: description_en, widget: text, required: false }

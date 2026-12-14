@@ -6,8 +6,9 @@ import { useUiPrefs } from './UiPrefs';
 import type { Island } from '@/lib/island';
 
 export function Mark() {
-  return <svg viewBox="0 0 52 48" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinejoin="round" aria-hidden>
-    <path d="M4 33 16 7l12 26H4Zm17 0L34 3l13 30H21ZM16 20v20m18-23v23M4 40h44" />
+  return <svg viewBox="0 0 52 48" fill="currentColor" aria-hidden>
+    <path d="M1 36 16 5l14 31H18v6h-4v-6ZM27 24l9-15 15 27H38v6h-4v-6h-1Z" />
+    <circle cx="25" cy="11" r="5.5" fill="var(--mint)" />
   </svg>;
 }
 

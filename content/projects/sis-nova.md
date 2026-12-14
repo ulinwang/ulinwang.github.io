@@ -11,7 +11,7 @@ description_en: 'MV3 + WXT + TypeScript course-planning workbench: course search
 order: 3
 spine: SIS Nova
 spine_en: SIS Nova
-cover_tone: ink
+cover_tone: ocean
 tags_en: [Browser extension, TypeScript, Product]
 body_en: |
   ## Course planning

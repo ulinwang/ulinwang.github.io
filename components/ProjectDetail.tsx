@@ -43,7 +43,7 @@ export default function ProjectDetail({ project, sheets, related }: {
       </button> : <span className="folio">{String(i+1).padStart(2,'0')}</span>}
     </section>)}
   </>;
-  return <main className={reading?'reader':'canvas-page'}>
+  return <main className={reading?'reader':'canvas-page'} data-tone={project.tone}>
     <div className="project-top">
       <Link href={shelf}>← {t.shelf}</Link>
       <span>{en?project.spineEn:project.spine}</span>

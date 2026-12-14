@@ -10,6 +10,7 @@ import CustomCursor from '@/components/CustomCursor';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import UiPrefsProvider from '@/components/UiPrefs';
+import IslandEntrance from '@/components/IslandEntrance';
 import GaPageView from '@/components/GaPageView';
 import { getAbout, getIsland } from '@/lib/content';
 
@@ -28,6 +29,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="zh-CN" data-theme="light" data-lang="zh" suppressHydrationWarning>
       <head>
         <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+        <link rel="preload" href="/fonts/manrope-latin.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
+        <link rel="preload" href="/fonts/noto-sans-sc-display.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
         <script dangerouslySetInnerHTML={{ __html: prefsScript }} />
       </head>
       <body>
@@ -42,7 +45,7 @@ gtag('config', 'G-9QE68891YP', { anonymize_ip: true });`}
           <GaPageView />
           <CustomCursor />
           <Navbar island={island} />
-          {children}
+          <IslandEntrance>{children}</IslandEntrance>
           <Footer github={github} email={email} xhs={xhs} />
         </UiPrefsProvider>
       </body>

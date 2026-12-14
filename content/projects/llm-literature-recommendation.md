@@ -10,7 +10,7 @@ description_en: 'National student innovation program (rated Good): fine-tuned Qw
 order: 6
 spine: 文献推荐策略
 spine_en: Paper Discovery
-cover_tone: ochre
+cover_tone: leaf
 tags_en: [LLM fine-tuning, Recommender systems]
 body_en: |
   ## Research project

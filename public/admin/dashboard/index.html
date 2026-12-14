@@ -6,10 +6,12 @@
     <meta name="robots" content="noindex" />
     <title>数据看板 · UlinWang</title>
     <style>
-      :root { --bg: #f9f7f1; --ink: #231f21; --muted: #706968; --accent: #6a005f; --line: #27212530; --serif: Baskerville, 'Times New Roman', 'Songti SC', STSong, serif; }
-      [data-theme='dark'] { color-scheme: dark; --bg: #181519; --ink: #f5efe6; --muted: #bfb4ba; --accent: #dea1d6; --line: #fff6e635; }
+      @font-face { font-family: Manrope; src: url('/fonts/manrope-latin.woff2') format('woff2'); font-weight: 200 800; font-display: swap; }
+      @font-face { font-family: 'Noto Sans SC Display'; src: url('/fonts/noto-sans-sc-display.woff2') format('woff2'); font-weight: 100 900; font-display: swap; unicode-range: U+4E00-9FFF; }
+      :root { --bg: #fcfcfb; --ink: #101111; --muted: #5d6260; --accent: #00694c; --line: #1011112b; --display: Manrope, 'Noto Sans SC Display', 'PingFang SC', 'Microsoft YaHei', sans-serif; }
+      [data-theme='dark'] { color-scheme: dark; --bg: #101111; --ink: #f9faf9; --muted: #aeb4b1; --accent: #73f5c6; --line: #f9faf92e; }
       * { box-sizing: border-box; }
-      body { background: var(--bg); color: var(--ink); margin: 0 auto; padding: 0 5vw 72px; max-width: 1240px; font: 15px/1.7 'Helvetica Neue', Helvetica, 'PingFang SC', sans-serif; }
+      body { background: var(--bg); color: var(--ink); margin: 0 auto; padding: 0 5vw 72px; max-width: 1240px; font: 15px/1.7 Manrope, 'PingFang SC', 'Microsoft YaHei', sans-serif; }
       header, nav, .heading, .labels { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
       header { padding: 20px 0; border-bottom: 1px solid var(--line); }
       header a { font-weight: 500; }
@@ -19,14 +21,14 @@
       :is(a, button):hover, strong { color: var(--accent); }
       :focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
       .heading { margin: clamp(42px, 8vw, 100px) 0 40px; align-items: baseline; }
-      h1, h2 { margin: 0; font: 500 clamp(40px, 6vw, 76px)/1.15 var(--serif); letter-spacing: -.04em; }
+      h1, h2 { margin: 0; font: 660 clamp(40px, 6vw, 76px)/1.15 var(--display); letter-spacing: -.015em; }
       h2 { font-size: 28px; margin-bottom: 20px; }
       p, .heading span, .labels, dt, th { color: var(--muted); font-weight: normal; }
-      .action { color: var(--bg); background: var(--ink); display: inline-block; margin-top: 12px; padding: 12px 26px; border-radius: 28px; }
-      .action:hover { background: var(--accent); color: var(--bg); }
+      .action { color: #101111; background: #63f4bd; display: inline-block; margin-top: 12px; padding: 12px 26px; border-radius: 28px; font-weight: 600; }
+      .action:hover { background: var(--ink); color: var(--bg); }
       section { padding: 32px 0; border-top: 1px solid var(--line); }
       dl { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; margin: 0 0 40px; }
-      dd { margin: 0; font: 500 clamp(32px, 5vw, 58px)/1.2 var(--serif); font-variant-numeric: tabular-nums; }
+      dd { margin: 0; font: 500 clamp(32px, 5vw, 58px)/1.2 var(--display); font-variant-numeric: tabular-nums; }
       dl div:first-child dd { color: var(--accent); }
       svg { width: 100%; display: block; height: clamp(125px, 19vw, 220px); color: var(--accent); }
       .labels { font-size: 13px; }

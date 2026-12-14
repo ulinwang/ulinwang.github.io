@@ -11,7 +11,7 @@ description_en: 'A TwinMarket (NeurIPS 2025) fork for DeFi: synthetic indices ac
 order: 2
 spine: DeFi-TwinMarket
 spine_en: DeFi-TwinMarket
-cover_tone: linen
+cover_tone: apricot
 related: poly
 tags_en: [Multi-agent systems, DeFi, Research]
 body_en: |

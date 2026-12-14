@@ -11,7 +11,7 @@ description_en: 'A five-step concept-to-blueprint-to-code-to-MP3 workflow; MIDI 
 order: 8
 spine: kimusic
 spine_en: kimusic
-cover_tone: ink
+cover_tone: rose
 tags_en: [AI tools, Python]
 body_en: |
   ## A musical idea

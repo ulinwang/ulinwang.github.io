@@ -4,7 +4,7 @@ title_en: Kimi Lunar New Year Mystery Boxes
 series: Kimi
 spine: 新春盲盒
 spine_en: Lucky Boxes
-cover_tone: wine
+cover_tone: coral
 cover: /uploads/kimi/spring-poster.webp
 order: 12
 featured: false

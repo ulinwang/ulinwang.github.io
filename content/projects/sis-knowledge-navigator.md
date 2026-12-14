@@ -11,7 +11,7 @@ description_en: 'Project lead: Scrapy job-data crawling plus LLM skill extractio
 order: 4
 spine: 学海灵枢
 spine_en: Xuehai Lingshu
-cover_tone: mauve
+cover_tone: sky
 tags_en: [Knowledge graph, Neo4j, LangChain]
 body_en: |
   ## Learning paths

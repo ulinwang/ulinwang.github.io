@@ -4,7 +4,7 @@ title_en: Kimi 2025 Year in Review
 series: Kimi
 spine: 登月报告
 spine_en: Moon Report
-cover_tone: mauve
+cover_tone: butter
 cover: /uploads/kimi/report-moon.webp
 order: 11
 featured: false

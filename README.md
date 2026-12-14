@@ -5,9 +5,9 @@
 ## 技术栈
 
 - **Next.js 15**（App Router，SSR/SSG 混合，部署于 Vercel）+ TypeScript
-- **Three.js** 在 `/world` 按需加载。第三人称相机跟随撑伞的旅人。地形、地标、步道、桥和地图共用 `lib/island.ts` 的坐标，无 WebGL 2 时仍可通过平面地图访问所有页面。
-- 使用 WASD 行走、Shift 加速、左右方向键转向，拖动环顾，滚轮调整镜头远近。触屏可同时操作摇杆与视角。点击地面可自动寻路。点击建筑或地图图标直接进入页面，靠近建筑时按 E 也可进入。按 M 展开或收起地图，点击地图空地前往，按 Esc 关闭大地图或停止行走，按 0 回到出发点。
-- **Tailwind CSS** 与组件样式表，纸白与深色主题，中英切换。首屏采用分层 SVG 和 CSS 动画，触屏与系统减少动态效果设置会禁用磁吸光标。
+- **Three.js** 在首页和 `/world` 按需加载。点击书屋后，镜头从微缩模型拉远，展示整座小岛，随后跟随背着薄荷色背包的小熊。地形、地标、步道、桥和地图共用 `lib/island.ts` 的坐标，无 WebGL 2 时仍可通过平面地图访问所有页面。
+- 使用 WASD 行走、Shift 加速、空格跳跃、左右方向键转向，拖动环顾，滚轮调整镜头远近。触屏可同时操作摇杆、视角和跳跃键。点击地面可自动寻路。点击建筑或地图图标直接进入页面，靠近建筑时按 E 也可进入。按 M 展开或收起地图，点击地图空地前往，按 Esc 关闭大地图或停止行走，按 0 回到出发点。
+- **Tailwind CSS** 与组件样式表，暖白与深蓝主题，中英切换。首屏使用 3D 模型，加载失败时显示 SVG 插画。触屏与系统减少动态效果设置会禁用磁吸光标。
 - 内容管理：**Decap CMS** + Markdown 文件（`content/`），线上走 GitHub OAuth（serverless functions）
 
 ## 目录结构
@@ -24,9 +24,13 @@ content/
   experience/        工作经历
   education/         教育经历
 lib/content.ts       用 gray-matter 读取内容，用 remark 渲染和拆分画布章节
-lib/islandModel.ts   建筑、庭院、光照与小船
-lib/islandEnvironment.ts  天空、远山、水面和飘落的花瓣
-lib/islandTraveler.ts     旅人、纸伞和行走动画
+lib/islandShapes.ts       通用几何形状与网格合并
+lib/islandBuildings.ts    书屋、天文台、咖啡馆、邮局
+lib/islandModel.ts        岛屿、植被、木桥、光照和小鸭
+lib/islandExhibit.ts      首页的微缩书屋与画布交接
+lib/islandOpening.ts      从书屋展开整座岛的入场动画
+lib/islandEnvironment.ts  天空、远山、热气球、水面和飘落的花瓣
+lib/islandTraveler.ts     小熊的表情、行走和跳跃动画
 lib/islandTravel.ts       可通行区域与步行寻路
 lib/islandScene.ts        跟随镜头、输入、地图同步和资源释放
 public/admin/        Decap CMS（index.html + config.yml）

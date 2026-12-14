@@ -87,7 +87,7 @@ export function getProjects() {
     const spine = text(data.spine,fields.title.split(' — ')[0]);
     return {
       ...fields, spine, spineEn:text(data.spine_en,fields.titleEn.split(' — ')[0]),
-      cover:text(data.cover), tone:text(data.cover_tone,'plum'), related:text(data.related),
+      cover:text(data.cover), tone:text(data.cover_tone,'ink'), related:text(data.related),
       series:text(data.series).trim(),
       tags, tagsEn: en.length ? en : tags, featured: data.featured===true,
       order:Number(data.order ?? 99), link:text(data.link),

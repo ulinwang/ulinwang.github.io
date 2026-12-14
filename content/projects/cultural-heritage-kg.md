@@ -11,7 +11,7 @@ description_en: 'NJU Arts & Cultural Creativity Lab: artifact data from six muse
 order: 7
 spine: 文化遗产与云纹
 spine_en: Cloud Motifs
-cover_tone: wine
+cover_tone: linen
 tags_en: [Data analysis, MongoDB, Knowledge graph]
 body_en: |
   ## Digital heritage

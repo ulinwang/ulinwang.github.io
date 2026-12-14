@@ -46,10 +46,12 @@ export default function IslandMap({ labels, active, select, route, expand, walk 
         return <path key={i} d={`M${x-.32} ${z}h${.4+.36*Math.sin(i)**2}`} stroke="var(--map-road)" opacity=".46" strokeWidth=".064" strokeLinecap="round"/>;
       })}
       {paths.map((path,i) => <polyline key={i} points={path.map(p => p.join(',')).join(' ')} fill="none" stroke="var(--map-road)" strokeWidth=".93" strokeLinecap="round" strokeLinejoin="round"/>)}
-      <rect x={-bridge.length} y={-bridge.width} width={bridge.length*2} height={bridge.width*2} fill="var(--map-road)" stroke="var(--map-edge)" strokeWidth=".16" />
-      {Array.from({length:9},(_,i) => <path key={i} d={`M${bridge.length*(i-4)/5} -.87v1.74`} stroke="var(--map-edge)" strokeWidth=".065"/>)}
+      <rect x={-bridge.length} y={-bridge.width} width={bridge.length*2} height={bridge.width*2} rx=".18" fill="var(--map-bridge)" stroke="var(--map-rail)" strokeWidth=".13" />
+      {Array.from({length:9},(_,i) => <path key={i} d={`M${bridge.length*(i-4)/5} -.87v1.74`} stroke="var(--map-rail)" strokeWidth=".055"/>)}
       {trees.map(([x,z,s],i) => <g key={i} transform={`translate(${x} ${z}) scale(${s*.34})`} fill={isBlossom(i)?'var(--map-blossom)':'var(--map-pine)'}>
-        <circle r=".91"/><circle cx=".55" cy="-.49" r=".61"/><circle cx="-.56" cy="-.36" r=".57"/>
+        <ellipse cy=".35" rx="1.05" ry=".83" fill="var(--map-edge)" opacity=".42"/>
+        <circle r=".91"/><circle cx=".55" cy="-.36" r=".61"/><circle cx="-.56" cy="-.25" r=".57"/>
+        <circle cx="-.18" cy="-.55" r=".62"/><circle cx="-.32" cy="-.57" r=".449" fill="white" opacity=".25"/>
       </g>)}
       {sites.map(site => <rect key={site.id} width="3.3" height="2.7" rx=".16" x="-1.65" y="-1.35" transform={`translate(${site.x} ${site.z}) rotate(${-site.angle*180/Math.PI})`} fill="var(--map-edge)" />)}
       <polyline data-route="" fill="none" stroke="var(--accent)" strokeWidth=".21" strokeDasharray=".33 .28" strokeLinecap="round" />
@@ -61,14 +63,14 @@ export default function IslandMap({ labels, active, select, route, expand, walk 
         const rect = event.currentTarget.getBoundingClientRect();
         walk({ x:((event.clientX-rect.left)/rect.width-.5)*26, z:((event.clientY-rect.top)/rect.height-.5)*26 });
       }}/>}
-    {sites.map(site => <Link key={site.id} href={`/${site.id}`} className="location-pin" aria-label={labels[site.id]} title={labels[site.id]}
+    {sites.map(site => <Link key={site.id} href={`/${site.id}`} className="location-pin" data-place={site.id} aria-label={labels[site.id]} title={labels[site.id]}
       data-active={active===site.id} style={{ left: position(site.x), top: position(site.z) }}
       onFocus={() => select(site.id)} onBlur={() => select(null)} onMouseEnter={() => select(site.id)} onMouseLeave={() => select(null)}>
       <span><PlaceIcon id={site.id}/></span>{!compact && <strong>{labels[site.id]}</strong>}
     </Link>)}
     <div className="map-player" aria-hidden>
       <div className="view-cone" />
-      <svg viewBox="0 0 26 26" width="26" height="26"><path d="M13 1.8 23 23 13 18 3 23Z" fill="var(--accent)" stroke="var(--card)" strokeWidth="2.1" strokeLinejoin="round" /></svg>
+      <svg viewBox="0 0 26 26" width="26" height="26"><path d="M13 1.8 23 23 13 18 3 23Z" fill="var(--mint)" stroke="var(--on-mint)" strokeWidth="2.1" strokeLinejoin="round" /></svg>
     </div>
   </div>;
 }

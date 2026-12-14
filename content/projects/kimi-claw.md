@@ -4,7 +4,7 @@ title_en: Postcards from KimiClaw
 series: Kimi
 spine: 龙虾来信
 spine_en: Postcards
-cover_tone: pearl
+cover_tone: sky
 cover: /uploads/kimi/claw-post.webp
 order: 10
 featured: false

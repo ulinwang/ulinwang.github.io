@@ -34,7 +34,7 @@ export default function Bookshelf({ projects: all, series = '' }: { projects: Pr
         {label} <sup>{all.filter(p => p.series.toLowerCase()===slug).length}</sup>
       </Link>)}
     </nav>}
-    {index ? <ol className="book-index">{projects.map((p,i) => <li key={p.slug}>
+    {index ? <ol className="book-index">{projects.map((p,i) => <li key={p.slug} data-tone={p.tone}>
       <Link href={`/projects/${p.slug}`} onMouseEnter={() => setSelected(i)}><i>{String(p.order).padStart(2,'0')}</i><span>{title(p)}</span><span>↗</span></Link>
     </li>)}</ol> : current && <>
       <div className="rack-scroll" ref={rack}>
@@ -61,7 +61,11 @@ export default function Bookshelf({ projects: all, series = '' }: { projects: Pr
         </div>
       </div>
       <div className="book-note">
-        <div className="book-browse"><button aria-label={t.prev} onClick={() => browse(selected-1)}>←</button><button aria-label={t.next} onClick={() => browse(selected+1)}>→</button></div>
+        <div className="book-browse">
+          <button aria-label={t.prev} onClick={() => browse(selected-1)}>←</button>
+          <span>{String(selected+1).padStart(2,'0')} / {String(projects.length).padStart(2,'0')}</span>
+          <button aria-label={t.next} onClick={() => browse(selected+1)}>→</button>
+        </div>
         <div key={current.slug} className="book-caption" aria-live="polite">
           <Link href={`/projects/${current.slug}`}>{title(current)}</Link>
           <p>{lang==='zh'?current.description:current.descriptionEn}</p>

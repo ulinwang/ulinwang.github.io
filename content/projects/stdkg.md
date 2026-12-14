@@ -11,7 +11,7 @@ description_en: 'A standards-domain knowledge graph of ~22k nodes / 57k edges in
 order: 5
 spine: StdKG
 spine_en: StdKG
-cover_tone: pearl
+cover_tone: butter
 tags_en: [Knowledge graph, RAG, Neo4j]
 body_en: |
   ## Finding a clause

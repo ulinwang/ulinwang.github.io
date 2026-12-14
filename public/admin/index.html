@@ -7,9 +7,15 @@
     <title>内容管理 | UlinWang</title>
     <link href="/admin/config.yml" type="text/yaml" rel="cms-config-url" />
     <style>
-      body { background: #f9f7f1; margin: 0; font: 15px system-ui,sans-serif; color: #231f21; }
+      @font-face { font-family: Manrope; src: url('/fonts/manrope-latin.woff2') format('woff2'); font-weight: 200 800; font-display: swap; }
+      body { background: #fcfcfb; margin: 0; font: 15px Manrope,'PingFang SC',system-ui,sans-serif; color: #101111; }
       #loading { margin: 18vh auto; max-width: 500px; padding: 28px; text-align: center; line-height: 2; }
-      .dash-link { position: fixed; bottom: 14px; left: 16px; z-index: 9999; color: white; background: #6a005f; border-radius: 24px; padding: 9px 14px; font: 13px system-ui,sans-serif; text-decoration: none; }
+      .dash-link { position: fixed; bottom: 14px; left: 16px; z-index: 9999; color: #101111; background: #63f4bd; border-radius: 24px; padding: 10px 16px; font-size: 13px; font-weight: 600; text-decoration: none; }
+      .dash-link:hover { background: #101111; color: #63f4bd; }
+      body:has(#nc-root [class*='StyledAuthenticationPage']) { background: #fcfcfb; }
+      #nc-root [class*='StyledAuthenticationPage'] img { width: 82px; height: 82px; }
+      #nc-root [class*='LoginButton'] { background: #101111; color: #fff; border-radius: 30px; box-shadow: none; font: 600 15px/1.5 Manrope,'PingFang SC',system-ui,sans-serif; min-height: 50px; padding: 0 24px; }
+      #nc-root [class*='LoginButton']:hover { color: #63f4bd; }
     </style>
   </head>
   <body>

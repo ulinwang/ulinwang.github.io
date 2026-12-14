@@ -14,7 +14,7 @@ description_en: 'Productized platform from my undergraduate thesis: Python CLOB 
 order: 1
 spine: Poly
 spine_en: Poly
-cover_tone: plum
+cover_tone: mint
 related: defi-twinmarket
 tags_en: [LLM agents, Simulation, Python, React, Docker]
 body_en: |

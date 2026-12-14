@@ -4,7 +4,7 @@ title_en: Kimi Agentic SEO Publishing Console
 series: Kimi
 spine: 搜索与发布
 spine_en: Publishing
-cover_tone: plum
+cover_tone: mint
 order: 13
 featured: false
 description: 我主导了 Kimi 的 SEO 后台与文档发布流程，并把实验结果接入自动播报。这里收录了站内 13 个栏目的公开页面样本。

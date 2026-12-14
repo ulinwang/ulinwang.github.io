@@ -13,8 +13,8 @@ projects: 作品书屋
 projects_en: Library
 intro: 个人档案馆
 intro_en: Observatory
-blog: 博客茶室
-blog_en: Tea room
+blog: 博客咖啡馆
+blog_en: Blog café
 about: 联系邮局
 about_en: Post office
 ---

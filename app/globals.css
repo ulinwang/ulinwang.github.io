@@ -74,6 +74,7 @@ button:disabled { cursor: default; opacity: .38; }
 .colophon a:first-child { margin-right: auto; }
 [data-magnet] { transition: translate .25s var(--ease), background-color .25s; }
 .follower { position: fixed; top: 0; left: 0; pointer-events: none; z-index: 200; will-change: transform; }
+.trail-pointer { display: none; }
 .follower::before { position: absolute; content: ''; display: grid; place-items: center; width: 8px; height: 8px; left: 0; top: 0; translate: -50% -50%; color: var(--on-mint); background: var(--mint); border: 1px solid #07151020; border-radius: 50%; transition: width .24s var(--ease), height .24s var(--ease), background .2s; }
 .follower[data-mode='link']::before { width: 34px; height: 34px; background: transparent; border: 1.5px solid color-mix(in srgb,var(--mint) 82%,#111); }
 .follower[data-mode='open']::before { content: '↗'; width: 60px; height: 60px; font: 500 28px/1 var(--sans); }

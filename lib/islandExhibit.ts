@@ -3,7 +3,8 @@ import { sites } from './island';
 import { flower, grove } from './islandModel';
 import { building } from './islandBuildings';
 import { Model } from './islandShapes';
-import { makeBear } from './islandTraveler';
+import { makeCharacter } from './islandTraveler';
+import { savedCharacter } from './characters';
 
 export const library = sites.find(site => site.id==='projects')!;
 const { damp, clamp } = T.MathUtils;
@@ -63,16 +64,16 @@ export function mountExhibit(host: HTMLElement, dark: boolean) {
   decor.position.copy(bookshop.position);
   decor.rotation.y = library.angle;
   const base = plinth();
-  const bear = makeBear();
-  bear.group.position.set(.512,.043,2.261);
-  bear.group.rotation.y = Math.PI+.294;
-  bear.group.scale.setScalar(.938);
+  const traveler = makeCharacter(savedCharacter());
+  traveler.group.position.set(.512,.043,2.261);
+  traveler.group.rotation.y = Math.PI+.294;
+  traveler.group.scale.setScalar(.938);
   const contact = aura(0x41261a);
   contact.position.set(.512,.048,2.261);
   contact.scale.set(1.082,.73,1);
   contact.material.uniforms.alpha.value = .47;
   contact.rotation.x = -Math.PI/2;
-  base.add(bear.group,contact);
+  base.add(traveler.group,contact);
   const shadow = aura(0x231d21);
   shadow.rotation.x = -Math.PI/2;
   shadow.position.y = -.74;
@@ -133,7 +134,7 @@ export function mountExhibit(host: HTMLElement, dark: boolean) {
       light.material.uniforms.alpha.value = .38+glow*.32+.07*Math.sin(time*2.4);
       light.quaternion.multiplyQuaternions(local,camera.quaternion);
     }
-    bear.animate(time,0,dt,reduced.matches,0,0,0);
+    traveler.animate(time,0,dt,reduced.matches,0,0,0);
     renderer.render(scene,camera);
     if (!stopped && !document.hidden && !reduced.matches) frame=requestAnimationFrame(draw);
   }
@@ -181,7 +182,7 @@ export function mountExhibit(host: HTMLElement, dark: boolean) {
     canvas.remove();
   }
   function clearDecor() {
-    bear.dispose();
+    traveler.dispose();
     for (const part of [base,contact,shadow,sun,haze,...glows]) {
       part.geometry.dispose();
       part.material.dispose();

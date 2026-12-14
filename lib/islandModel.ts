@@ -120,6 +120,16 @@ function footpaths(m: Model) {
         m.drum(.068,.078,.698,[x,y+.22,z],pine,12);
         m.drum(.08,.08,.069,[x,y+.473,z],honey,12);
         m.oval([.083,.087,.083],[x,y+.604,z],gold,2);
+        if (i<12) {
+          const point = (u: number): XYZ => [x+step*3*u,y+.424+u*(bridgeY(x+step*3)-y)-.084*Math.sin(Math.PI*u),z+Math.sign(z)*.063];
+          for (let j=0;j<6;j++) m.bar(point(j/6),point((j+1)/6),.009,cream,5);
+          for (const u of [.25,.5,.75]) {
+            const [px,py,pz] = point(u);
+            const tri = new T.BufferGeometry();
+            tri.setAttribute('position',new T.Float32BufferAttribute([...point(u-.097),...point(u+.097),px,py-.16,pz+Math.sign(z)*.042],3));
+            m.add(tri,[0xff7252,cream,0x4bd9b0,gold][(i+12+u*4)%4],[0,0,0]);
+          }
+        }
       }
     }
   }
@@ -236,6 +246,15 @@ export function makeIsland(scene: T.Scene, dark: boolean, bookshop: T.Mesh<T.Buf
   const duckling = duck().mesh(material);
   duckling.castShadow = false;
   scene.add(duckling);
+  const wake = new T.InstancedMesh(new T.RingGeometry(.96,1,44),new T.MeshBasicMaterial({color:dark?0x8cccf7:0xf1ffff, transparent:true, opacity:.62, depthWrite:false}),3);
+  const steam = new T.InstancedMesh(new T.IcosahedronGeometry(1,2),new T.MeshBasicMaterial({color:dark?0xdfe5ff:0xfffaf2,transparent:true,opacity:dark?.26:.55,depthWrite:false}),10);
+  wake.frustumCulled = steam.frustumCulled = false;
+  const puffs = places.filter(p => p.name==='projects' || p.name==='blog').map(p => ({
+    origin: p.localToWorld(p.name==='projects' ? new T.Vector3(.954,3.446,-.492) : new T.Vector3(0,2.24,0)),
+    scale: p.name==='projects' ? 1 : .68,
+  }));
+  const detail = new T.Object3D();
+  scene.add(wake,steam);
   const key = new T.DirectionalLight(dark ? 0xb7c9ff : 0xffefcf, dark ? 1.48 : 2.26);
   key.position.set(-10,16,7);
   key.castShadow = true;
@@ -248,7 +267,7 @@ export function makeIsland(scene: T.Scene, dark: boolean, bookshop: T.Mesh<T.Buf
   const skyLight = new T.HemisphereLight(dark?0x97b1ff:0xe6f4ff, dark?0xc490a5:0xffdfbd, dark?1.12:1.83);
   scene.add(key,skyLight);
   return {
-    places, lamps, terrain, duckling, key, skyLight,
+    places, lamps, terrain, duckling, key, skyLight, steam, wake,
     animate(time: number, active: SiteId | null, player: T.Vector3, camera: T.Vector3) {
       const dx = camera.x-player.x, dz = camera.z-player.z;
       for (const light of lamps) {
@@ -262,10 +281,34 @@ export function makeIsland(scene: T.Scene, dark: boolean, bookshop: T.Mesh<T.Buf
       const swimZ = 2.84*Math.cos(angle), swimX = .3312*Math.cos(z*.46)*swimZ-.37*Math.sin(angle);
       duckling.position.set(riverX(z)+.37*Math.cos(angle),-.184+.018*Math.sin(time*2.39),z);
       duckling.rotation.set(.064*Math.sin(time*3),Math.atan2(swimX,swimZ),.083*Math.cos(time*1.9));
+      for (let i=0;i<wake.count;i++) {
+        const phase = (time*.64+i/3)%1, past = angle-phase*.38;
+        const pz = -4.284+Math.sin(past)*2.84;
+        detail.position.set(riverX(pz)+.37*Math.cos(past),-.223,pz);
+        detail.rotation.set(-Math.PI/2,0,0);
+        detail.scale.set(.23+.39*phase,.24+.26*phase,1);
+        detail.updateMatrix();
+        wake.setMatrixAt(i,detail.matrix);
+      }
+      wake.instanceMatrix.needsUpdate = true;
+      puffs.forEach(({origin,scale},j) => {
+        for (let i=0;i<5;i++) {
+          const u = (time*(j?.41:.27)+i/5)%1;
+          const r = scale*(.075+.19*u)*Math.sin(Math.PI*u)**.5;
+          detail.position.set(origin.x+scale*(.84*u*u+.064*Math.sin(time*1.8+5*u)),origin.y+1.54*u*scale,origin.z+.13*u);
+          detail.rotation.set(0,0,-u*.6);
+          detail.scale.set(r*1.32,r,r);
+          detail.updateMatrix();
+          steam.setMatrixAt(5*j+i,detail.matrix);
+        }
+      });
+      steam.instanceMatrix.needsUpdate = true;
       for (const obj of places) obj.material.emissive.setHex(obj.name===active ? 0x5b4323 : 0);
     },
     dispose() {
       key.shadow.dispose();
+      wake.dispose();
+      steam.dispose();
       const materials = new Set<T.Material>();
       scene.traverse(obj => {
         if (obj instanceof T.Mesh) {

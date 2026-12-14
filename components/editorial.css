@@ -2,6 +2,11 @@
 .profile-opening { display: grid; grid-template-columns: 1.45fr 1fr; align-items: center; gap: 7vw; margin-bottom: clamp(62px,10vh,140px); }
 .profile-opening .prose { margin-top: 36px; font-size: clamp(17px,1.34vw,21px); }
 .profile-opening .prose p:first-child strong { background: linear-gradient(transparent 68%,var(--mint) 68%); }
+.resume-link { display: inline-flex; align-items: center; gap: 12px; margin-top: 27px; border-bottom: 1px solid var(--line); padding: 8px 0; font: 660 16px var(--display); }
+.resume-link small { font: 520 12px var(--sans); color: var(--muted); }
+.resume-link svg { width: 33px; height: 33px; padding: 7px; color: var(--on-mint); background: var(--mint); border-radius: 50%; transition: transform .3s var(--ease); }
+.resume-link:hover { border-color: var(--accent); }
+.resume-link:hover svg { transform: translateY(3px); }
 [data-theme='dark'] .profile-opening .prose p:first-child strong { background: none; color: var(--mint); }
 .history { display: grid; grid-template-columns: 23% 1fr; border-top: 1px solid var(--ink); padding: 32px 0 76px; }
 .history h2 { font: 650 clamp(24px,2.1vw,36px)/1.2 var(--display); letter-spacing: -.015em; }

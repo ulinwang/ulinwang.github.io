@@ -2,6 +2,7 @@ import * as T from 'three';
 import { sites, spawn, type Point, type SiteId } from './island';
 import { makeIsland } from './islandModel';
 import { makeTraveler } from './islandTraveler';
+import type { Character } from './characters';
 import { makeEnvironment } from './islandEnvironment';
 import type { Exhibit } from './islandExhibit';
 import { startOpening } from './islandOpening';
@@ -65,7 +66,9 @@ export function mountIsland(canvas: HTMLCanvasElement, dark: boolean, events: Ev
   const traveler = makeTraveler(scene,dark);
   const camera = new T.PerspectiveCamera(58,1,.037,125);
   camera.rotation.order = 'YXZ';
-  const destination = new T.Mesh(new T.RingGeometry(.15,.184,48),new T.MeshBasicMaterial({color:0x56f6bc,side:T.DoubleSide}));
+  const destination = new T.Mesh(new T.RingGeometry(.142,.186,48),new T.MeshBasicMaterial({color:0x56f6bc,side:T.DoubleSide}));
+  const pulse = new T.Mesh(new T.RingGeometry(.17,.193,48),new T.MeshBasicMaterial({color:0xfffbe7,transparent:true,depthWrite:false,side:T.DoubleSide}));
+  destination.add(pulse);
   destination.rotation.x = -Math.PI/2;
   destination.visible = false;
   scene.add(destination);
@@ -157,7 +160,9 @@ export function mountIsland(canvas: HTMLCanvasElement, dark: boolean, events: Ev
     const forward = pressed('KeyW')-pressed('KeyS') + pressed('ArrowUp')-pressed('ArrowDown') - stick.y;
     let dx = Math.cos(pose.yaw)*strafe+Math.sin(pose.yaw)*forward;
     let dz = Math.sin(pose.yaw)*strafe-Math.cos(pose.yaw)*forward;
-    let step = dt * (pressed('ShiftLeft') || pressed('ShiftRight') ? 3.85 : 2.17);
+    const running = keyboard.has('ShiftLeft') || keyboard.has('ShiftRight');
+    world.toggleAttribute('data-running',running && !!(strafe || forward || route.length));
+    let step = dt * (running ? 3.85 : 2.17);
     const target = route[0];
     if (target) {
       dx = target.x-pose.x;
@@ -241,7 +246,11 @@ export function mountIsland(canvas: HTMLCanvasElement, dark: boolean, events: Ev
       traveler.contact.visible = elapsed>1.6;
     }
     environment.animate(time,camera,model.lamps);
-    if (destination.visible) destination.scale.setScalar(1+.14*Math.sin(time*5));
+    if (destination.visible) {
+      const phase = time%1;
+      pulse.scale.setScalar(1+phase*1.26);
+      pulse.material.opacity = 1-phase;
+    }
     renderer.render(scene,camera);
     if (!reduced.matches || airborne || impact || keyboard.size || route.length || stick.lengthSq()) schedule();
   }
@@ -292,6 +301,8 @@ export function mountIsland(canvas: HTMLCanvasElement, dark: boolean, events: Ev
       if (e.pointerType !== 'mouse' || e.buttons) return;
       const id = hit(e);
       canvas.dataset.pointer = id ? 'open' : 'drag';
+      if (id) canvas.dataset.site = id;
+      else delete canvas.dataset.site;
       events.select(id);
       return;
     }
@@ -299,6 +310,7 @@ export function mountIsland(canvas: HTMLCanvasElement, dark: boolean, events: Ev
     if (tap && Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<5) return;
     tap = null;
     events.select(null);
+    delete canvas.dataset.site;
     canvas.dataset.pointer = 'held';
     if (pointers.size===2) {
       const other = [...pointers.values()].find(p => p!==from)!;
@@ -364,12 +376,13 @@ export function mountIsland(canvas: HTMLCanvasElement, dark: boolean, events: Ev
       if (!e.code.startsWith('Shift') && e.target instanceof HTMLButtonElement) canvas.focus({ preventScroll:true });
       keyboard.add(e.code);
       entering = false;
-      stopWalk();
+      if (!e.code.startsWith('Shift')) stopWalk();
       schedule();
     }
   }
-  function keyUp(e: KeyboardEvent) { keyboard.delete(e.code); }
+  function keyUp(e: KeyboardEvent) { if (keyboard.delete(e.code)) schedule(); }
   function releaseInput() {
+    world.removeAttribute('data-running');
     keyboard.clear(); stick.set(0,0); tap = null;
     for (const id of pointers.keys()) if (canvas.hasPointerCapture(id)) canvas.releasePointerCapture(id);
     pointers.clear();
@@ -400,6 +413,7 @@ export function mountIsland(canvas: HTMLCanvasElement, dark: boolean, events: Ev
   if (!document.hidden) { cancelAnimationFrame(frame); draw(performance.now()); }
   return {
     walkTo, joystick, jump, reset, skip,
+    setCharacter(id: Character) { traveler.change(id); schedule(); },
     pause(open: boolean) { paused = open; visibility(); },
     highlight(id: SiteId | null) { hovered = id; schedule(); },
     dispose() {

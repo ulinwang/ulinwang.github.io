@@ -2,7 +2,8 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
+import { libraryPath, libraryView } from '@/lib/library';
 import type { ProjectMeta, projectSheets } from '@/lib/content';
 import { useUiPrefs } from './UiPrefs';
 import { BookCover } from './BookArt';
@@ -22,7 +23,13 @@ export default function ProjectDetail({ project, sheets, related }: {
   const photos = sheets[lang].flatMap(sheet => sheet.photo ? [sheet.photo] : []);
   const image = active===null ? null : photos[active];
   const turn = (step: number) => setActive(i => i===null ? null : (i+step+photos.length)%photos.length);
-  const shelf = project.series ? `/projects/series/${project.series.toLowerCase()}` : '/projects';
+  const [origin, setOrigin] = useState({ view:libraryView(null), series:project.series });
+  useLayoutEffect(() => {
+    const params = new URLSearchParams(location.search);
+    setOrigin({ view:libraryView(params.get('from')), series:!params.has('from') || params.get('collection')==='1' ? project.series : '' });
+  },[project.series]);
+  const shelf = libraryPath(origin.series,origin.view,project.slug);
+  const back = origin.view==='discover' ? (en?'Back to Discover':'返回发现') : origin.view==='index' ? (en?'Back to index':'返回目录') : t.shelf;
   const contents = <>
     <div className="paper-cover"><BookCover project={project}/></div>
     <div className="paper-title">
@@ -45,7 +52,7 @@ export default function ProjectDetail({ project, sheets, related }: {
   </>;
   return <main className={reading?'reader':'canvas-page'} data-tone={project.tone}>
     <div className="project-top">
-      <Link href={shelf}>← {t.shelf}</Link>
+      <Link href={shelf}>← {back}</Link>
       <span>{en?project.spineEn:project.spine}</span>
       <button onClick={() => { setReading(!reading); window.scrollTo(0,0); }}>{reading?t.canvas:t.read}</button>
     </div>

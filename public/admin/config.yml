@@ -48,6 +48,12 @@ collections:
         label: 个人简介
         file: content/site/intro.md
         fields:
+          - label: 公开简历（中文 PDF）
+            name: resume
+            widget: file
+            required: false
+            hint: 文件和提交历史对所有人可见，请先去掉手机号、生日和内部链接。清空此项即可隐藏下载按钮。
+            pattern: ['^/uploads/[^?#]+\.[pP][dD][fF]$', '请从媒体库选择 PDF 文件']
           - { label: 自我介绍, name: body, widget: markdown }
           - { label: 自我介绍（英文）, name: body_en, widget: markdown, required: false }
       - name: about

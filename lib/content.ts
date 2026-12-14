@@ -48,7 +48,10 @@ export function getIsland(): Island {
 
 export function getIntro() {
   const { data, content } = read('site','intro.md');
-  return { body: content, bodyEn: text(data.body_en, content) };
+  const file = text(data.resume).trim();
+  const local = /^\/uploads\/[^?#%\\]+\.pdf$/i.test(file) && !file.split('/').includes('..');
+  const resume = local && fs.existsSync(path.join(process.cwd(),'public',file)) ? file : '';
+  return { body: content, bodyEn: text(data.body_en, content), resume };
 }
 
 export function getAbout() {
@@ -85,9 +88,12 @@ export function getProjects() {
     const fields = bilingual(data,body,slug);
     const tags = strings(data.tags), en = strings(data.tags_en);
     const spine = text(data.spine,fields.title.split(' — ')[0]);
+    const images = Array.from(body.matchAll(/!\[[^\]]*\]\((\/uploads\/[^)]+)\)/g),m => m[1]);
     return {
       ...fields, spine, spineEn:text(data.spine_en,fields.titleEn.split(' — ')[0]),
       cover:text(data.cover), tone:text(data.cover_tone,'ink'), related:text(data.related),
+      preview:text(data.cover) || images[0] || '',
+      spread:data.cover ? images.filter(src => src!==data.cover).slice(0,2) : [],
       series:text(data.series).trim(),
       tags, tagsEn: en.length ? en : tags, featured: data.featured===true,
       order:Number(data.order ?? 99), link:text(data.link),

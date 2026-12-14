@@ -6,6 +6,8 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { sites, type Island, type Point, type SiteId } from '@/lib/island';
 import type { mountIsland } from '@/lib/islandScene';
+import { savedCharacter, rememberCharacter, type Character } from '@/lib/characters';
+import CharacterPicker from './CharacterPicker';
 import { useUiPrefs } from './UiPrefs';
 import IslandMap, { PlaceIcon } from './IslandMap';
 import { Mark } from './Navbar';
@@ -59,6 +61,8 @@ export default function World({ island }: { island: Island }) {
   const [status, setStatus] = useState<'loading' | 'ready' | 'fallback'>('loading');
   const [active, select] = useState<SiteId | null>(null);
   const [nearby, setNearby] = useState<SiteId | null>(null);
+  const [character, setCharacter] = useState<Character>('bear');
+  useEffect(() => { setCharacter(savedCharacter()); },[]);
   const [route, setRoute] = useState<Point[]>([]);
   const [invalid, setInvalid] = useState(false);
   const [full, setFull] = useState(false);
@@ -137,7 +141,7 @@ export default function World({ island }: { island: Island }) {
     };
   },[dark,router,entrance]);
   useEffect(() => {
-    stage.current?.querySelector('canvas')?.setAttribute('aria-label',zh?'方向键或 WASD 行走，空格跳跃，M 查看地图':'Move with WASD or arrows, Space to jump, M for the map.');
+    stage.current?.querySelector('canvas')?.setAttribute('aria-label',zh?'方向键或 WASD 行走，按住 Shift 奔跑，空格跳跃，M 查看地图':'Move with WASD or arrows, hold Shift to run, Space to jump, M for the map.');
   },[zh,status]);
   useEffect(() => scene.current?.highlight(active),[active,status]);
   useEffect(() => {
@@ -198,6 +202,12 @@ export default function World({ island }: { island: Island }) {
       <button className="world-button" title={dark?t.light:t.dark} aria-label={dark?t.light:t.dark} data-magnet onClick={() => setTheme(dark?'light':'dark')}>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor"/></svg>
       </button>
+      {ready && <CharacterPicker current={character} zh={zh} choose={id => {
+        scene.current?.setCharacter(id);
+        rememberCharacter(id);
+        setCharacter(id);
+        stage.current?.querySelector('canvas')?.focus({preventScroll:true});
+      }}/>}
       {canFullscreen && <button className="world-button" title={fullTitle} aria-label={fullTitle} data-magnet onClick={() => {
         const change = full ? document.exitFullscreen() : root.current?.requestFullscreen();
         change?.catch(() => setCanFullscreen(false));
@@ -243,6 +253,7 @@ export default function World({ island }: { island: Island }) {
         <div className="world-hints">
           {nearby ? <Link className="world-enter" href={`/${nearby}`}><kbd>E</kbd>{zh?'进入':'Enter '}{labels[nearby]}<span>↗</span></Link> : <>
             <span><kbd>W A S D</kbd>{zh?'移动':'Walk'}</span>
+            <span className="run-key"><kbd>Shift</kbd>{zh?'奔跑':'Run'}</span>
             <button className="jump-key" aria-keyshortcuts="Space" onClick={() => scene.current?.jump()}><kbd>{zh?'空格':'Space'}</kbd>{jumpTitle}</button>
             <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden><rect x="5" y="2" width="14" height="20" rx="7"/><path d="M12 6v4"/></svg>{t.rotate}</span>
             <button onClick={toggleMap}><kbd>M</kbd>{zh?'地图':'Map'}</button>

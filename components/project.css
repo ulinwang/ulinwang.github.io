@@ -9,6 +9,14 @@
 .paper-viewport { overflow: clip; touch-action: none; user-select: none; position: relative; background-color: color-mix(in srgb, var(--cloth) 17%, var(--bg)); background-image: radial-gradient(var(--line) .8px,transparent 1px); }
 [data-theme='dark'] .paper-viewport { background-color: color-mix(in srgb, var(--cloth) 11%, var(--bg)); }
 .paper-viewport:focus-visible { outline-offset: -2px; }
+.paper-viewport { overscroll-behavior: contain; -webkit-user-select: none; }
+.paper-viewport[data-pointer='held'] .paper-plane { pointer-events: none; }
+.paper-viewport a, .paper-viewport button { -webkit-user-drag: none; }
+@media (prefers-reduced-motion:reduce) {
+  .paper-viewport { cursor: grab; }
+  .paper-viewport[data-pointer='held'] { cursor: grabbing; }
+  .paper-section[data-pointer='open'] { cursor: zoom-in; }
+}
 .paper-plane { position: absolute; top: 0; left: 0; width: 1px; height: 1px; transform-origin: 0 0; will-change: transform; }
 .paper-plane>* { position: absolute; width: 438px; max-width: none; }
 .paper-plane>.paper-cover { width: 316px; filter: drop-shadow(6px 9px 5px #0002); transform: rotate(-4deg); }

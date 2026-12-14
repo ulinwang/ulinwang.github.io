@@ -19,7 +19,7 @@ export default async function IntroPage() {
     period: item.period, zh: await markdownToHtml(item.body), en: await markdownToHtml(item.bodyEn),
   })));
   return <main className="profile">
-    <Intro htmlZh={await markdownToHtml(intro.body)} htmlEn={await markdownToHtml(intro.bodyEn)} />
+    <Intro htmlZh={await markdownToHtml(intro.body)} htmlEn={await markdownToHtml(intro.bodyEn)} resume={intro.resume} />
     <Timeline section="experience" entries={experience} />
     <Timeline section="education" entries={education} />
   </main>;

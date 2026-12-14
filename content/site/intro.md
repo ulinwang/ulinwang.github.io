@@ -1,5 +1,6 @@
 ---
 title: 简介
+resume: /uploads/youlin-wang-cv-zh.pdf
 body_en: |
   Hi, I'm **UlinWang (王友林)**, an AI product manager and full-stack developer.
 

@@ -1,11 +1,18 @@
 import * as T from 'three';
 import { Model, type XYZ } from './islandShapes';
 import { terrainY } from './islandTravel';
+import { savedCharacter, type Character } from './characters';
 
-const fur = 0xc47539, cheek = 0xff9978, snout = 0xffdfa5, dark = 0x41242a, paw = 0xab572a;
-const scarf = 0xf05435, mint = 0x55cca2, trim = 0x17685d, gold = 0xffbd45;
+const cheek = 0xff9978, dark = 0x41242a, gold = 0xffbd45;
+const outfits = {
+  bear: { fur:0xc47539, snout:0xffdfa5, paw:0xab572a, scarf:0xf05435, mint:0x55cca2, trim:0x17685d },
+  cat: { fur:0xffac48, snout:0xfff3d5, paw:0xffefd5, scarf:0x2186ce, mint:0x86c6ed, trim:0x214979 },
+  frog: { fur:0xfff6d8, snout:0xfffdf0, paw:0x74cba9, scarf:0xffad26, mint:0xff975d, trim:0xb34235 },
+};
 
-export function makeBear(night = false) {
+export function makeCharacter(id: Character, night = false) {
+  const { fur, snout, paw, scarf, mint, trim } = outfits[id];
+  const cat = id==='cat', frog = id==='frog';
   const group = new T.Group();
   const material = new T.MeshStandardMaterial({ vertexColors:true, roughness:.81 });
   if (night) material.color.setRGB(1.8,1.57,1.34);
@@ -28,9 +35,26 @@ export function makeBear(night = false) {
       m.oval([.034,.038,.019],[side*.206,.017,-.169],gold,2);
     }
     m.oval([.305,.098,.251],[0,.201,0],scarf,5);
-    m.oval([.084,.071,.079],[-.164,.163,-.192],0xff7542,3);
+    m.oval([.084,.071,.079],[-.164,.163,-.192],cat?0x5ab9ef:0xff7542,3);
   });
+  const tail = cat ? piece(body,[0,-.167,.207],m => {
+    const curve = new T.CatmullRomCurve3([[0,0,0],[.15,-.022,.212],[.36,.022,.253],[.424,.204,.254],[.35,.269,.243]].map(p => new T.Vector3(...p)));
+    const points = curve.getPoints(18);
+    points.forEach((v,i) => {
+      const color = i>14 ? snout : i%6<2 ? 0xd56528 : fur;
+      m.oval([.062,.062,.062],v.toArray(),color,2);
+      if (i) m.bar(points[i-1].toArray(),v.toArray(),.061,color,12);
+    });
+  }) : null;
   const pack = piece(body,[0,.009,.229],m => {
+    if (cat) {
+      m.oval([.203,.157,.097],[0,.034,.019],trim,4);
+      m.oval([.199,.148,.097],[0,.035,.058],mint,4);
+      m.oval([.136,.087,.045],[.01,.028,.13],snout,3);
+      m.drum(.085,.018,.108,[-.144,.027,.137],snout,3,[0,0,Math.PI/2]);
+      m.oval([.019,.019,.011],[.079,.042,.17],dark,2);
+      return;
+    }
     m.soft([.424,.39,.212],[0,0,0],trim,.104);
     m.soft([.393,.363,.186],[0,.008,.038],mint,.091);
     m.soft([.392,.178,.097],[0,.096,.111],0x91e6bb,.047);
@@ -46,11 +70,23 @@ export function makeBear(night = false) {
   });
   const head = piece(body,[0,.482,-.013],m => {
     for (const side of [-1,1]) {
-      m.oval([.141,.151,.104],[side*.292,.223,.018],paw,4);
-      m.oval([.129,.142,.086],[side*.293,.227,-.012],fur,4);
-      m.oval([.087,.097,.032],[side*.299,.23,-.084],0xf2a16c,3);
+      if (frog) {
+        m.oval([.163,.163,.16],[side*.234,.209,-.099],fur,5);
+        m.oval([.094,.051,.052],[side*.329,.02,.171],paw,3,[0,side*.44,0]);
+        m.oval([.016,.013,.012],[side*.05,-.012,-.341],0x98745f,2);
+      } else if (cat) {
+        const tilt: XYZ = [0,0,-side*.36];
+        m.drum(.022,.17,.322,[side*.284,.284,0],fur,16,tilt);
+        m.drum(.006,.113,.202,[side*.293,.269,-.063],0xff8d78,12,tilt);
+        m.oval([.023,.075,.02],[side*.076,.233,-.241],0xcb5829,3,[.64,-side*.13,-side*.28]);
+        for (const y of [-.106,-.054]) m.bar([side*.244,y,-.276],[side*.448,y+(y<-.08?-.045:.032),-.242],.008,0x9d4d32);
+      } else {
+        m.oval([.141,.151,.104],[side*.292,.223,.018],paw,4);
+        m.oval([.129,.142,.086],[side*.293,.227,-.012],fur,4);
+        m.oval([.087,.097,.032],[side*.299,.23,-.084],0xf2a16c,3);
+        m.oval([.044,.014,.015],[side*.152,.108,-.291],paw,2,[0,-side*.28,side*.16]);
+      }
       m.oval([.06,.031,.017],[side*.251,-.078,-.261],cheek,3,[0,-side*.49,0]);
-      m.oval([.044,.014,.015],[side*.152,.108,-.291],paw,2,[0,-side*.28,side*.16]);
     }
     const face = new T.IcosahedronGeometry(1,10);
     const { position, normal } = face.attributes;
@@ -62,7 +98,23 @@ export function makeBear(night = false) {
       const length = Math.hypot(x,ny,z);
       normal.setXYZ(i,x/length,ny/length,z/length);
     }
-    m.add(face.scale(.402,.342,.339),fur,[0,.018,0]);
+    m.add(face.scale(.402,frog?.278:.342,.339),fur,[0,.018,0]);
+    if (frog) {
+      for (const side of [-1,1]) {
+        let start: XYZ = [0,-.113,-.31];
+        for (let i=1;i<=9;i++) {
+          const u = i/9;
+          const end: XYZ = [side*.155*u,-.113+.045*u*u,-.31+.002*u*u];
+          m.bar(start,end,.011,dark);
+          start = end;
+        }
+      }
+      return;
+    }
+    if (cat) {
+      m.oval([.029,.093,.026],[0,.227,-.26],0xcb5829,3,[.67,0,0]);
+      for (const s of [-1,1]) m.oval([.127,.098,.063],[s*.094,-.105,-.294],snout,4);
+    }
     m.oval([.177,.115,.077],[0,-.09,-.311],snout,5);
     m.oval([.057,.04,.032],[0,-.047,-.39],dark,4);
     m.oval([.017,.008,.008],[.015,-.033,-.419],0xffe9c8,2);
@@ -77,13 +129,28 @@ export function makeBear(night = false) {
       }
     }
   });
-  const eyes = piece(head,[0,.005,-.311],m => {
+  const eyes = piece(head,frog?[0,.212,-.251]:[0,.005,-.311],m => {
     for (const side of [-1,1]) {
-      m.oval([.038,.051,.026],[side*.155,0,0],dark,4,[0,-side*.268,0]);
-      m.oval([.012,.014,.009],[side*.155+.008,.017,-.023],0xfffbee,2);
+      const x = side*(frog?.234:.155), r = frog?1.68:1;
+      m.oval([.038*r,.051*r,.026*r],[x,0,0],dark,4,[0,-side*.268,0]);
+      m.oval([.012*r,.014*r,.009*r],[x+.008,.017*r,-.023*r],0xfffbee,2);
     }
   });
-  const sprout = piece(head,[0,.337,0],m => {
+  const sprout = piece(head,[0,frog?.31:.337,0],m => {
+    if (frog) {
+      m.oval([.221,.039,.183],[0,.02,0],0x359d74,4);
+      m.oval([.197,.032,.163],[0,.039,0],0x87d785,4);
+      for (let i=0;i<5;i++) {
+        const a = i*Math.PI*.4;
+        m.oval([.043,.027,.045],[.089+.053*Math.cos(a),.082,.053*Math.sin(a)],0xffb0bc,2);
+      }
+      m.oval([.04,.039,.04],[.089,.092,0],gold,2);
+      return;
+    }
+    if (cat) {
+      for (const s of [-1,1]) m.oval([.034,.077,.043],[s*.024,.013,0],fur,3,[0,0,.56+s*.23]);
+      return;
+    }
     m.bar([0,0,0],[-.012,.103,-.002],.015,trim);
     m.oval([.105,.044,.058],[-.092,.127,.001],0x5dad45,3,[0,-.18,-.484]);
     m.oval([.087,.038,.055],[.057,.108,0],0x99cc47,3,[0,.16,.341]);
@@ -118,6 +185,8 @@ export function makeBear(night = false) {
       eyes.scale.y = reduced ? 1 : .061+.939*T.MathUtils.smoothstep(Math.abs(blink-.078),.004,.077);
       body.position.y = .429+.046*stride*Math.sin(step)**2+.009*breathe-.105*bend;
       body.rotation.set(-.128*stride-.083*tuck-.165*bend,.089*swing,.054*swing+.049*wave);
+      if (tail) tail.rotation.set(.18*breathe-.24*tuck,.34*Math.sin(time*3.1)+.18*swing,.43*breathe);
+      if (frog) body.position.y += stride*.05*Math.sin(step)**2;
       pack.rotation.x = -.083+.104*stride*Math.cos(step*2)-.064*tuck*speed;
       head.rotation.set(.027*breathe+.045*stride*Math.cos(2*step)+tuck*speed*.043,rest*.12*Math.sin(time*1.097),-.073*wave-.024*swing);
       sprout.rotation.z = .145*breathe+.151*swing-.21*bend;
@@ -142,8 +211,10 @@ export function makeBear(night = false) {
 }
 
 export function makeTraveler(scene: T.Scene, dark: boolean) {
-  const bear = makeBear(dark);
-  const { group } = bear;
+  const group = new T.Group();
+  let id = savedCharacter();
+  let character = makeCharacter(id,dark);
+  group.add(character.group);
   const shadow = new T.Mesh(new T.CircleGeometry(.366,40),new T.MeshBasicMaterial({color:0x362219,transparent:true,opacity:.25,depthWrite:false}));
   const ripple = new T.Mesh(new T.RingGeometry(.353,.379,48),new T.MeshBasicMaterial({color:0xfff5c3,transparent:true,depthWrite:false,side:T.DoubleSide}));
   const contact = new T.Group();
@@ -153,6 +224,15 @@ export function makeTraveler(scene: T.Scene, dark: boolean) {
   scene.add(group,contact);
   return {
     group, contact,
+    change(next: Character) {
+      if (next===id) return;
+      const replacement = makeCharacter(next,dark);
+      character.group.removeFromParent();
+      character.dispose();
+      character = replacement;
+      group.add(character.group);
+      id = next;
+    },
     animate(time: number, distance: number, dt: number, reduced: boolean, lift: number, speed: number, impact: number) {
       const { x,y,z } = group.position;
       contact.position.set(x,y-lift+.015,z);
@@ -164,7 +244,7 @@ export function makeTraveler(scene: T.Scene, dark: boolean) {
       ripple.visible = impact>0;
       ripple.scale.setScalar(1.72-impact);
       ripple.material.opacity = impact*.75;
-      bear.animate(time,distance,dt,reduced,lift,speed,impact);
+      character.animate(time,distance,dt,reduced,lift,speed,impact);
     },
   };
 }

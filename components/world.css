@@ -30,7 +30,16 @@
 .island-stage canvas[data-pointer='held'] { cursor: grabbing; }
 .island-stage canvas[data-pointer='open'] { cursor: pointer; }
 @media (pointer: fine) and (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .island-stage canvas[data-pointer='drag'], .island-stage canvas[data-pointer='open'] { cursor: none; }
+  .island-stage canvas[data-pointer] { cursor: none; }
+  .follower:is([data-mode='walk'],[data-mode='visit'],[data-mode='orbit'])::before { background: transparent; border: none; width: 0; height: 0; }
+  .follower .trail-pointer { display: none; position: absolute; overflow: visible; width: 34px; height: 34px; translate: -50% -50%; filter: drop-shadow(0 1px 2px #16221b6b); }
+  .follower[data-mode='walk'] .trail-walk, .follower[data-mode='visit'] .trail-visit, .follower[data-mode='orbit'] .trail-orbit { display: block; }
+  .follower .trail-visit { color: #7fdfbf; translate: -50% -92%; width: 38px; height: 38px; animation: marker .2s var(--ease); }
+  .follower[data-site='intro'] { color: #a8ceff; }
+  .follower[data-site='blog'] { color: #ffd278; }
+  .follower[data-site='about'] { color: #ff9c85; }
+  .follower:is([data-site='intro'],[data-site='blog'],[data-site='about']) .trail-visit { color: inherit; }
+  @keyframes marker { from { transform: translateY(5px) scale(.7); } }
 }
 .island-stage::after { content: ''; pointer-events: none; background: linear-gradient(to top, #0508079e 0%, transparent 18%), radial-gradient(ellipse at 50% 43%, transparent 58%, #0000001c); }
 .island-poster { display: grid; place-content: center; justify-items: center; background: var(--bg); gap: 15px; font: 18px var(--display); }
@@ -51,6 +60,20 @@
 .world-button:hover, .world-enter:hover { background: var(--mint); color: var(--on-mint); }
 .world-actions { position: absolute; z-index: 3; top: var(--top); right: var(--gutter); display: flex; gap: 10px; }
 .world-actions a svg { width: 25px; height: 25px; }
+.character-picker .world-button svg { width: 78%; height: 78%; }
+.character-picker button[aria-expanded='true'] { background: var(--mint); }
+.character-list { position: absolute; right: 0; top: calc(100% + 10px); background: var(--glass); border: 1px solid var(--trim); backdrop-filter: blur(16px); border-radius: 21px; padding: 6px; box-shadow: var(--shade); animation: arrive .18s ease-out; }
+.character-list button { display: flex; align-items: center; gap: 11px; font: 620 14px var(--display); width: 174px; border-radius: 16px; padding: 7px 12px 7px 8px; }
+.character-list svg { width: 36px; height: 36px; }
+.character-list span { margin-left: auto; }
+.character-list button:hover { background: var(--trim); }
+.character-list button[aria-pressed='true'] { background: var(--mint); color: var(--on-mint); }
+@media (max-width: 365px) {
+  .world-actions { max-width: 165px; flex-wrap: wrap; justify-content: flex-end; }
+  .character-list { width: 169px; }
+  .character-list button { width: 100%; }
+}
+@media (min-width: 801px) and (max-width: 950px) { .world-compass { width: 21vw; } }
 .world-reset { position: absolute; bottom: var(--bottom); right: var(--gutter); }
 .world-compass { position: absolute; top: var(--top); left: 50%; transform: translateX(-50%); height: 50px; width: min(30vw, 410px); pointer-events: none; mask-image: linear-gradient(to right, transparent, black 26%, black 74%, transparent); color: var(--ink); }
 .world-compass::after { content: ''; position: absolute; left: calc(50% - 5px); bottom: 1px; border: 5px solid transparent; border-top: 8px solid var(--ink); }
@@ -117,7 +140,7 @@
 .world-enter { display: flex; align-items: center; gap: 12px; border-radius: 50px; padding: 11px 21px; font-size: 16px; text-shadow: none; }
 .world-enter kbd { border-color: currentColor; background: transparent; }
 .world-hints small, .world-stick, .world-jump { display: none; }
-.world-hints .jump-key:is(:hover,:focus-visible) kbd, .world[data-airborne] .jump-key kbd { color: var(--on-mint); background: var(--mint); border-color: var(--mint); text-shadow: none; }
+.world[data-running] .run-key kbd, .world-hints .jump-key:is(:hover,:focus-visible) kbd, .world[data-airborne] .jump-key kbd { color: var(--on-mint); background: var(--mint); border-color: var(--mint); text-shadow: none; }
 @media (pointer: coarse), (max-width: 700px) {
   .world-stick { display: block; width: clamp(88px, 24vw, 126px); aspect-ratio: 1; border-radius: 100%; position: absolute; left: calc(var(--gutter) + 9px); bottom: calc(var(--bottom) + 12px); border: 1px solid #ffffffc9; background: #10111126; box-shadow: inset 0 0 0 7px #ffffff28; touch-action: none; }
   .world-stick::before { content: ''; position: absolute; width: 44%; height: 44%; left: calc(28% + var(--stick-x,0%)); top: calc(28% + var(--stick-y,0%)); border-radius: 50%; background: #ffffffc9; box-shadow: var(--shade); }

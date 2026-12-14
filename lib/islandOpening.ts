@@ -72,7 +72,7 @@ export function startOpening(exhibit: Exhibit, scene: T.Scene, model: ReturnType
     duckling.scale.copy(duckScale).multiplyScalar(smoothstep(time,1,1.58));
     player.scale.setScalar(smoothstep(time,1.33,1.96));
     glow.visible = time>1.96;
-    petals.visible = birds.visible = time>2.08;
+    petals.visible = birds.visible = model.steam.visible = model.wake.visible = time>2.08;
     if (time>1.97 && !shadowsReady) {
       renderer.shadowMap.needsUpdate = true;
       shadowsReady = true;

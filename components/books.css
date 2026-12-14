@@ -64,6 +64,47 @@
 .book-index i { font: 500 14px/1 var(--mono); letter-spacing: 0; background: var(--cloth); color: var(--letter); padding: .46em .58em; border-radius: 4px; box-shadow: inset 0 0 0 1px var(--line); }
 .book-index a span:last-child { margin-left: auto; }
 @keyframes shelve { from { opacity: 0; transform: translateY(14px) rotate(-4deg); } }
+.discovery { --print: clamp(360px,min(40vw,65svh),790px); margin: 0 auto; animation: appear .6s var(--ease); }
+.discovery-track { height: calc(var(--print)*.73 + 50px); position: relative; margin-inline: calc(-1*var(--edge)); overflow: clip; user-select: none; -webkit-user-select: none; touch-action: pan-y pinch-zoom; cursor: grab; }
+.discovery-track:focus-visible { outline-offset: -3px; }
+.discovery-track[data-pointer='held'] { cursor: grabbing; }
+.discovery-track[data-pointer='held'] .poster { pointer-events: none; }
+.poster { position: absolute; top: 48%; left: 50%; width: var(--print); aspect-ratio: 1.62; will-change: transform; touch-action: pan-y pinch-zoom; -webkit-user-drag: none; }
+.poster-art { position: absolute; inset: 0; display: grid; overflow: hidden; align-items: center; background: var(--cloth); color: var(--letter); box-shadow: 0 8px 16px -11px #182f3938; transition: transform .4s var(--ease); pointer-events: none; }
+.poster-art img { object-fit: contain; }
+.poster-leaf { position: absolute; left: 4%; top: 21%; width: 25%; height: 58%; transform: rotate(-7deg); box-shadow: 0 5px 12px #11223730; }
+.poster-leaf:nth-child(2) { left: auto; right: 4%; transform: rotate(7deg); }
+.poster-leaf img { object-fit: cover; }
+@media (max-width: 800px) { .poster-leaf { left: 2%; width: 24%; height: 41%; top: 29%; } .poster-leaf:nth-child(2) { right: 2%; } }
+.poster-art .motif { position: absolute; height: 126%; width: auto; max-width: none; right: -15%; transform: rotate(-15deg); }
+.poster-art strong { width: 58%; z-index: 1; font: 740 calc(var(--print)*.078)/1.1 var(--display); letter-spacing: -.045em; text-wrap: balance; padding-left: 9%; overflow-wrap: anywhere; }
+.poster-code { display: flex; justify-content: space-between; gap: 20px; position: absolute; top: calc(100% + 11px); width: 100%; font: 620 clamp(17px,1.6vw,24px)/1.3 var(--display); transition: opacity .23s; }
+.poster-code span { font: 1em var(--mono); }
+.poster[aria-current] .poster-code { opacity: 0; }
+@media (hover: hover) { .poster:hover .poster-art { transform: translateY(-5px); } }
+.discovery-control { position: relative; display: flex; align-items: center; justify-content: space-between; margin: 0 auto; max-width: 1360px; }
+.discovery-rail { position: absolute; left: 50%; translate: -50% 0; display: flex; width: min(40vw,480px); justify-content: center; }
+.discovery-rail button { flex: 1; height: 44px; max-width: 40px; display: grid; place-items: center; }
+.discovery-rail button::before { content: ''; width: 65%; height: 12px; background: var(--cloth); box-shadow: inset 0 0 0 1px #182f3920; transform: skewY(-9deg); transition: height .32s var(--ease), transform .35s var(--ease); }
+.discovery-rail button:hover::before { height: 19px; }
+.discovery-rail button[aria-pressed='true']::before { height: 29px; transform: skewY(0); outline: 1px solid var(--ink); outline-offset: 2px; }
+.discovery-caption { text-align: center; margin: 14px auto 0; animation: appear .45s var(--ease); }
+.discovery-caption a { font: 660 clamp(25px,2.65vw,48px)/1.22 var(--display); letter-spacing: -.03em; text-wrap: balance; }
+.discovery-caption p { max-width: 730px; margin: 11px auto; color: var(--muted); font-size: 15px; line-height: 1.7; text-wrap: balance; }
+@media (max-width: 800px) {
+  .discovery { --print: min(70vw,51svh); }
+  .discovery-track { height: calc(var(--print)*.82 + 54px); }
+  .poster-code { font-size: 18px; }
+  .discovery-control { display: grid; grid-template-columns: 1fr auto; row-gap: 16px; }
+  .discovery-rail { position: static; grid-area: 1/1/2/3; width: 100%; translate: none; }
+  .discovery-caption { text-align: left; margin-top: 24px; }
+  .discovery-caption p { margin: 10px 0; font-size: 14px; }
+  .poster { aspect-ratio: 1.32; }
+  .poster-art .motif { height: 100%; right: -20%; }
+}
+@media (max-width: 520px) { .library-head { flex-wrap: wrap; } .library-head .view-toggle { gap: 13px; } .library-head .view-toggle button { font-size: 13px; } }
+@media (max-width: 460px) { [data-lang='en'] .library-head h1 { font-size: 29px; } }
+@media (pointer:fine) and (hover:hover) and (prefers-reduced-motion:no-preference) { .discovery-track[data-pointer='drag'] { cursor: none; } }
 @media (max-width: 800px) {
   .library { --book: clamp(240px,37svh,330px); --back: calc(var(--book)*.195); --shelf: 42px; }
   .library-head { gap: 10px; }

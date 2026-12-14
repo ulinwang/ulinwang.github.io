@@ -16,7 +16,7 @@ export function Motif({ slug }: { slug: string }) {
     stdkg: range(10).map(i => <path key={i} d={`M18 ${54+i*10}l82-39 82 39-82 39Z`} strokeWidth="2.6"/>),
     'llm-literature-recommendation': range(14).map(i => <rect key={i} x="30" y="28" width="86" height="125" transform={`rotate(${i*5-25} 92 133)`}/>),
     'cultural-heritage-kg': range(5).map(i => <path key={i} transform={`translate(0 ${i*11-20})`} d="M10 120h118a36 36 0 1 0-36-36h-46a18 18 0 1 1 18-18M64 146h102a19 19 0 1 0 0-38" strokeWidth="2.25"/>),
-    kimusic: range(35).map(i => { const h=10+70*Math.abs(Math.sin(i*.17)*Math.cos(i*.39)); return <path key={i} d={`M${15+i*5} ${100-h}v${h*2}`} strokeWidth="3"/>; }),
+    kimusic: range(35).map(i => { const h=10+70*Math.abs(Math.sin(i*.17)*Math.cos(i*.39)); return <path key={i} d={`M${15+i*5} ${(100-h).toFixed(3)}v${(h*2).toFixed(3)}`} strokeWidth="3"/>; }),
   };
   return <svg className="motif" viewBox="0 0 200 200" stroke="currentColor" strokeWidth="1.45" fill="none" aria-hidden>{motifs[slug] || motifs.poly}</svg>;
 }

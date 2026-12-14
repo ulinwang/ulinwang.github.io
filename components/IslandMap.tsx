@@ -15,7 +15,7 @@ export function PlaceIcon({ id }: { id: SiteId }) {
 
 const bank = (side: number) => Array.from({length:101},(_,i) => {
   const z = (i/50-1)*radius*side;
-  return `${riverX(z)+side*riverWidth(z)},${z}`;
+  return `${(riverX(z)+side*riverWidth(z)).toFixed(4)},${z.toFixed(4)}`;
 }).join(' ');
 const river = bank(1)+' '+bank(-1);
 const position = (v: number) => `${(v/26+.5)*100}%`;
@@ -43,7 +43,7 @@ export default function IslandMap({ labels, active, select, route, expand, walk 
       {!compact && Array.from({length:34},(_,i) => {
         const z = ((i*7.492)%21.74)-10.87;
         const x = riverX(z)+.67*Math.sin(i*2.53);
-        return <path key={i} d={`M${x-.32} ${z}h${.4+.36*Math.sin(i)**2}`} stroke="var(--map-road)" opacity=".46" strokeWidth=".064" strokeLinecap="round"/>;
+        return <path key={i} d={`M${(x-.32).toFixed(4)} ${z.toFixed(4)}h${(.4+.36*Math.sin(i)**2).toFixed(4)}`} stroke="var(--map-road)" opacity=".46" strokeWidth=".064" strokeLinecap="round"/>;
       })}
       {paths.map((path,i) => <polyline key={i} points={path.map(p => p.join(',')).join(' ')} fill="none" stroke="var(--map-road)" strokeWidth=".93" strokeLinecap="round" strokeLinejoin="round"/>)}
       <rect x={-bridge.length} y={-bridge.width} width={bridge.length*2} height={bridge.width*2} rx=".18" fill="var(--map-bridge)" stroke="var(--map-rail)" strokeWidth=".13" />

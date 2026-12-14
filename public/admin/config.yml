@@ -1,68 +1,130 @@
-# Decap CMS 配置
-# 本地编辑：运行 `npx decap-server`，取消注释 local_backend，访问 http://localhost:3000/admin/
-# 线上编辑：GitHub OAuth 已接入 app/api/auth 与 app/api/callback（配置步骤见 README）
-
-# local_backend: true
-
 backend:
   name: github
   repo: ulinwang/ulinwang.github.io
   branch: main
   base_url: https://youlinwang.vercel.app
   auth_endpoint: api/auth
+  auth_scope: public_repo
 
+# local_backend: true
+site_url: https://youlinwang.vercel.app
+display_url: https://youlinwang.vercel.app
+locale: zh_Hans
 media_folder: public/uploads
 public_folder: /uploads
+slug:
+  encoding: unicode
+  clean_accents: true
+  sanitize_replacement: '-'
 
 collections:
   - name: site
-    label: 站点内容
+    label: 首页与个人资料
     files:
+      - name: world
+        label: 首页与小岛地图
+        file: content/site/world.md
+        fields:
+          - { label: 姓名, name: name, widget: string }
+          - { label: 英文名与站点标识, name: name_en, widget: string }
+          - { label: 职业, name: role, widget: string }
+          - { label: 职业（英文）, name: role_en, widget: string }
+          - { label: 所在地, name: location, widget: string }
+          - { label: 所在地（英文）, name: location_en, widget: string }
+          - { label: 进入按钮, name: enter, widget: string }
+          - { label: 进入按钮（英文）, name: enter_en, widget: string }
+          - { label: 小岛名称, name: title, widget: string }
+          - { label: 小岛名称（英文）, name: title_en, widget: string }
+          - { label: 作品地标, name: projects, widget: string }
+          - { label: 作品地标（英文）, name: projects_en, widget: string }
+          - { label: 简介地标, name: intro, widget: string }
+          - { label: 简介地标（英文）, name: intro_en, widget: string }
+          - { label: 博客地标, name: blog, widget: string }
+          - { label: 博客地标（英文）, name: blog_en, widget: string }
+          - { label: 联系地标, name: about, widget: string }
+          - { label: 联系地标（英文）, name: about_en, widget: string }
       - name: intro
-        label: 简介
+        label: 个人简介
         file: content/site/intro.md
         fields:
-          - { label: 标题, name: title, widget: string }
-          - { label: 正文, name: body, widget: markdown }
-          - { label: 正文（英文）, name: body_en, widget: markdown, required: false }
+          - { label: 自我介绍, name: body, widget: markdown }
+          - { label: 自我介绍（英文）, name: body_en, widget: markdown, required: false }
       - name: about
-        label: 关于我
+        label: 联系我
         file: content/site/about.md
         fields:
-          - { label: 标题, name: title, widget: string }
-          - { label: GitHub 链接, name: github, widget: string }
+          - { label: GitHub 主页, name: github, widget: string, pattern: ['^https://github\.com/.+', '请填写完整 GitHub 主页地址'] }
           - { label: 邮箱, name: email, widget: string }
-          - { label: 小红书链接, name: xhs, widget: string }
-          - { label: 正文, name: body, widget: markdown }
-          - { label: 正文（英文）, name: body_en, widget: markdown, required: false }
+          - { label: 小红书主页, name: xhs, widget: string, required: false, hint: 留空时隐藏入口 }
+          - { label: 联系页介绍, name: body, widget: markdown }
+          - { label: 联系页介绍（英文）, name: body_en, widget: markdown, required: false }
 
   - name: projects
-    label: 作品集
+    label: 作品书架与画布
     folder: content/projects
     create: true
     slug: '{{slug}}'
     extension: md
     format: frontmatter
+    preview_path: 'projects/{{slug}}'
     sortable_fields: [order, title]
+    summary: '{{order}} · {{title}}'
     fields:
       - { label: 标题, name: title, widget: string }
       - { label: 标题（英文）, name: title_en, widget: string, required: false }
-      - { label: 描述, name: description, widget: text }
-      - { label: 描述（英文）, name: description_en, widget: text, required: false }
-      - label: 标签
-        name: tags
-        widget: list
-        field: { label: 标签, name: tag, widget: string }
-      - { label: 链接, name: link, widget: string, required: false }
-      - { label: 精选, name: featured, widget: boolean, default: false }
-      - { label: 排序, name: order, widget: number, default: 99 }
-      - { label: 画布坐标 X, name: x, widget: number, default: 0 }
-      - { label: 画布坐标 Y, name: y, widget: number, default: 0 }
+      - { label: 作品系列, name: series, widget: string, required: false, hint: 填写 Kimi 可收入对应系列。留空时仅在全部作品中显示。, pattern: ['^[A-Za-z0-9-]+$', '系列名称请使用英文字母、数字或短横线'] }
+      - { label: 书脊短标题, name: spine, widget: string, hint: 建议不超过八个汉字 }
+      - { label: 书脊短标题（英文）, name: spine_en, widget: string, required: false }
+      - label: 装帧颜色
+        name: cover_tone
+        widget: select
+        default: plum
+        options:
+          - { label: 南大紫, value: plum }
+          - { label: 墨黑, value: ink }
+          - { label: 棉麻色, value: linen }
+          - { label: 丁香灰, value: mauve }
+          - { label: 珍珠白, value: pearl }
+          - { label: 赭石, value: ochre }
+          - { label: 酒红, value: wine }
+      - { label: 封面插画, name: cover, widget: image, required: false, hint: 留空使用原创几何图形 }
+      - { label: 简介, name: description, widget: text }
+      - { label: 简介（英文）, name: description_en, widget: text, required: false }
+      - { label: 标签, name: tags, widget: list, required: false }
+      - { label: 标签（英文）, name: tags_en, widget: list, required: false }
+      - { label: 公开项目链接, name: link, widget: string, required: false, pattern: ['^https?://.+', '需要可公开访问的完整网址'] }
+      - { label: 关联作品, name: related, widget: relation, collection: projects, search_fields: [title, spine], value_field: '{{slug}}', display_fields: [title], required: false }
+      - { label: 优先展示封面, name: featured, widget: boolean, default: false, hint: 优先展开排序最靠前的一本精选作品 }
+      - { label: 排序, name: order, widget: number, min: 1, default: 99, value_type: int }
+      - { label: 画布正文, name: body, widget: markdown, hint: 用二级标题分节。单独成段的图片会成为独立画布节点。 }
+      - { label: 画布正文（英文）, name: body_en, widget: markdown, required: false }
+
+  - name: blog
+    label: 博客文章
+    folder: content/blog
+    create: true
+    slug: '{{slug}}'
+    extension: md
+    format: frontmatter
+    preview_path: 'blog/{{slug}}'
+    sortable_fields: [date, title, published]
+    summary: '{{date}} · {{title}}'
+    fields:
+      - { label: 标题, name: title, widget: string }
+      - { label: 标题（英文）, name: title_en, widget: string, required: false }
+      - { label: 日期, name: date, widget: datetime, date_format: 'YYYY-MM-DD', time_format: false, format: 'YYYY-MM-DD' }
+      - { label: 在站点展示, name: published, widget: boolean, default: false, hint: 关闭时站点不展示。保存到公开仓库的文件仍可被查看。 }
+      - { label: 摘要, name: description, widget: text }
+      - { label: 摘要（英文）, name: description_en, widget: text, required: false }
+      - { label: 题图, name: cover, widget: image, required: false }
+      - { label: 关联作品, name: related, widget: relation, collection: projects, search_fields: [title, spine], value_field: '{{slug}}', display_fields: [title], required: false }
       - { label: 正文, name: body, widget: markdown }
+      - { label: 正文（英文）, name: body_en, widget: markdown, required: false }
 
   - name: experience
     label: 工作经历
     folder: content/experience
+    identifier_field: company
     create: true
     slug: '{{slug}}'
     extension: md
@@ -76,10 +138,12 @@ collections:
       - { label: 时间段, name: period, widget: string }
       - { label: 排序, name: order, widget: number, default: 99 }
       - { label: 工作内容, name: body, widget: markdown }
+      - { label: 工作内容（英文）, name: body_en, widget: markdown, required: false }
 
   - name: education
     label: 教育经历
     folder: content/education
+    identifier_field: school
     create: true
     slug: '{{slug}}'
     extension: md
@@ -93,3 +157,4 @@ collections:
       - { label: 时间段, name: period, widget: string }
       - { label: 排序, name: order, widget: number, default: 99 }
       - { label: 详情, name: body, widget: markdown }
+      - { label: 详情（英文）, name: body_en, widget: markdown, required: false }

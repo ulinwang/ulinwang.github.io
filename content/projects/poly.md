@@ -12,8 +12,24 @@ featured: true
 title_en: 'Poly — LLM Multi-Agent Prediction Market Simulation'
 description_en: 'Productized platform from my undergraduate thesis: Python CLOB matching engine + real-time dashboard, 8 LLM providers behind one API, agent behavior calibrated on real Polymarket on-chain data.'
 order: 1
-x: 80
-y: 140
+spine: Poly
+spine_en: Poly
+cover_tone: plum
+related: defi-twinmarket
+tags_en: [LLM agents, Simulation, Python, React, Docker]
+body_en: |
+  ## From thesis to product
+
+  Poly turns my undergraduate research into a prediction market simulator powered by LLM agents.
+
+  ## Inside the simulator
+
+  - A Python central limit order book matches bids and offers.
+  - Fastify and React 19 display prices and individual agent behavior in real time.
+  - LiteLLM connects eight providers, including OpenAI, Kimi and DeepSeek.
+  - Polymarket transactions inform the agents' behavioral parameters.
+  - Evaluation covers both market-level patterns and individual behavior.
+  - The monorepo includes Docker deployment and continuous integration.
 ---
 
 ## 项目简介

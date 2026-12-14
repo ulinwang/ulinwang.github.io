@@ -5,6 +5,11 @@ period: 2022.09—2026.06
 school_en: 'Nanjing University'
 degree_en: 'B.Sc. Information Management & Information Systems'
 order: 1
+body_en: |
+  - GPA **4.23 / 5.00**
+  - People's Scholarship and China Mobile Digital Innovation Scholarship
+  - Third prize in the 2025 national China Collegiate Computing Contest
+  - Deputy head of the technical team at the school's New Media Center
 ---
 
 - GPA **4.23 / 5.00**

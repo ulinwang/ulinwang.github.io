@@ -11,57 +11,34 @@ interface UiPrefs {
   setTheme: (theme: Theme) => void;
 }
 
-const UiPrefsContext = createContext<UiPrefs>({
-  lang: 'zh',
-  theme: 'dark',
-  t: ui.zh,
-  setLang: () => {},
-  setTheme: () => {},
+const Context = createContext<UiPrefs>({
+  lang: 'zh', theme: 'light', t: ui.zh, setLang: () => {}, setTheme: () => {},
 });
 
 export function useUiPrefs() {
-  return useContext(UiPrefsContext);
+  return useContext(Context);
 }
 
-/**
- * 语言 + 显示模式全局状态。初始值读 html data 属性
- *（由 layout 内联脚本在水合前从 localStorage 写入），避免闪烁。
- */
-export default function UiPrefsProvider({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
-  const [lang, setLangState] = useState<Lang>('zh');
-  const [theme, setThemeState] = useState<Theme>('dark');
-
+export default function UiPrefsProvider({ children }: { children: React.ReactNode }) {
+  const [lang, changeLang] = useState<Lang>('zh');
+  const [theme, changeTheme] = useState<Theme>('light');
   useEffect(() => {
-    const root = document.documentElement;
-    if (root.dataset.lang === 'en') setLangState('en');
-    if (root.dataset.theme === 'light') setThemeState('light');
+    const { dataset } = document.documentElement;
+    if (dataset.lang === 'en') changeLang('en');
+    if (dataset.theme === 'dark') changeTheme('dark');
   }, []);
 
   const setLang = (next: Lang) => {
-    setLangState(next);
+    changeLang(next);
     document.documentElement.dataset.lang = next;
-    try {
-      localStorage.setItem('ui-lang', next);
-    } catch {}
+    document.documentElement.lang = next === 'zh' ? 'zh-CN' : 'en';
+    try { localStorage.setItem('ui-lang', next); } catch {}
   };
-
   const setTheme = (next: Theme) => {
-    setThemeState(next);
+    changeTheme(next);
     document.documentElement.dataset.theme = next;
-    try {
-      localStorage.setItem('ui-theme', next);
-    } catch {}
+    try { localStorage.setItem('ui-theme', next); } catch {}
   };
 
-  return (
-    <UiPrefsContext.Provider
-      value={{ lang, theme, t: ui[lang], setLang, setTheme }}
-    >
-      {children}
-    </UiPrefsContext.Provider>
-  );
+  return <Context.Provider value={{ lang, theme, t: ui[lang], setLang, setTheme }}>{children}</Context.Provider>;
 }

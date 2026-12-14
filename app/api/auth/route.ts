@@ -1,21 +1,22 @@
 import { NextResponse } from 'next/server';
+import { randomBytes } from 'node:crypto';
 
-// Decap CMS GitHub OAuth 入口：/api/auth → 跳转 GitHub 授权页
 export function GET(request: Request) {
   const clientId = process.env.GITHUB_CLIENT_ID;
-  if (!clientId) {
-    return NextResponse.json(
-      { error: 'Missing GITHUB_CLIENT_ID env var' },
-      { status: 500 },
-    );
-  }
-  const origin = new URL(request.url).origin;
+  if (!clientId) return NextResponse.json({ error: 'GitHub OAuth unavailable' }, { status: 503 });
+  const { origin, searchParams } = new URL(request.url);
+  const dashboard = searchParams.get('dashboard') === '1';
+  const state = (dashboard ? 'dashboard.' : '') + randomBytes(32).toString('hex');
   const params = new URLSearchParams({
     client_id: clientId,
     redirect_uri: `${origin}/api/callback`,
-    scope: 'repo,user',
+    scope: dashboard ? 'read:user' : 'public_repo read:user',
+    state,
   });
-  return NextResponse.redirect(
-    `https://github.com/login/oauth/authorize?${params.toString()}`,
-  );
+  const response = NextResponse.redirect(`https://github.com/login/oauth/authorize?${params}`);
+  response.cookies.set(dashboard ? 'dashboard_state' : 'cms_state', state, {
+    httpOnly: true, secure: origin.startsWith('https:'), sameSite: 'lax', maxAge: 600, path: '/api/callback',
+  });
+  response.headers.set('Cache-Control','no-store');
+  return response;
 }

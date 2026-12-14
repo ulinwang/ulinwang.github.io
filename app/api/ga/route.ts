@@ -1,4 +1,5 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
+import { dashboardCookie, hasDashboardSession } from '@/lib/dashboard';
 import crypto from 'node:crypto';
 
 export const dynamic = 'force-dynamic';
@@ -84,7 +85,18 @@ async function gaPost(
   }>;
 }
 
-export async function GET() {
+const headers = { 'Cache-Control': 'private, no-store' };
+
+export function DELETE() {
+  const response = new NextResponse(null, { status: 204, headers });
+  response.cookies.set(dashboardCookie, '', { path: '/api/ga', maxAge: 0 });
+  return response;
+}
+
+export async function GET(request: NextRequest) {
+  if (!hasDashboardSession(request)) {
+    return NextResponse.json({ ok: false, error: 'login_required' }, { status: 401, headers });
+  }
   const env = envStatus();
   if (!env.ok) {
     return NextResponse.json(
@@ -92,9 +104,8 @@ export async function GET() {
         ok: false,
         error: 'ga_not_configured',
         missing: env.missing,
-        hint: 'Set GA_PROPERTY_ID / GA_CLIENT_EMAIL / GA_PRIVATE_KEY in Vercel env (see README).',
       },
-      { status: 503 },
+      { status: 503, headers },
     );
   }
 
@@ -104,7 +115,7 @@ export async function GET() {
 
     const [totals, daily, topPages, realtime] = await Promise.all([
       gaPost(property, 'runReport', token, {
-        dateRanges: [{ startDate: '30daysAgo', endDate: 'today' }],
+        dateRanges: [{ startDate: '29daysAgo', endDate: 'today' }],
         metrics: [
           { name: 'screenPageViews' },
           { name: 'sessions' },
@@ -112,13 +123,13 @@ export async function GET() {
         ],
       }),
       gaPost(property, 'runReport', token, {
-        dateRanges: [{ startDate: '30daysAgo', endDate: 'today' }],
+        dateRanges: [{ startDate: '29daysAgo', endDate: 'today' }],
         dimensions: [{ name: 'date' }],
         metrics: [{ name: 'screenPageViews' }],
         orderBys: [{ dimension: { dimensionName: 'date' } }],
       }),
       gaPost(property, 'runReport', token, {
-        dateRanges: [{ startDate: '30daysAgo', endDate: 'today' }],
+        dateRanges: [{ startDate: '29daysAgo', endDate: 'today' }],
         dimensions: [{ name: 'pagePath' }],
         metrics: [{ name: 'screenPageViews' }],
         orderBys: [{ metric: { metricName: 'screenPageViews' }, desc: true }],
@@ -139,9 +150,7 @@ export async function GET() {
           sessions: Number(totalRow[1]?.value ?? 0),
           activeUsers: Number(totalRow[2]?.value ?? 0),
         },
-        realtimeUsers: Number(
-          realtime?.rows?.[0]?.metricValues?.[0]?.value ?? 0,
-        ),
+        realtimeUsers: realtime ? Number(realtime.rows?.[0]?.metricValues?.[0]?.value ?? 0) : null,
         daily: (daily.rows ?? []).map((r) => ({
           date: r.dimensionValues?.[0]?.value ?? '',
           pageViews: Number(r.metricValues?.[0]?.value ?? 0),
@@ -151,12 +160,12 @@ export async function GET() {
           pageViews: Number(r.metricValues?.[0]?.value ?? 0),
         })),
       },
-      { headers: { 'Cache-Control': 's-maxage=300, stale-while-revalidate' } },
+      { headers },
     );
-  } catch (err) {
+  } catch {
     return NextResponse.json(
-      { ok: false, error: 'ga_query_failed', detail: String(err) },
-      { status: 502 },
+      { ok: false, error: 'ga_query_failed' },
+      { status: 502, headers },
     );
   }
 }

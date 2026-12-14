@@ -9,8 +9,37 @@ featured: false
 title_en: 'Cultural Heritage Knowledge Graph & Data Analysis'
 description_en: 'NJU Arts & Cultural Creativity Lab: artifact data from six museums with MongoDB ETL, four-dimension cloud-pattern analytics, MMDetection image recognition, KG4Story graph with RAG docs, digital exhibition launch, ChinaVISAP 2025 entry.'
 order: 7
-x: 460
-y: 900
+spine: 文化遗产与云纹
+spine_en: Cloud Motifs
+cover_tone: wine
+tags_en: [Data analysis, MongoDB, Knowledge graph]
+body_en: |
+  ## Digital heritage
+
+  At the Arts and Cultural Creativity Lab at Nanjing University, I worked on digitizing cultural heritage, including traditional Chinese cloud motifs. The visualization work was entered in ChinaVISAP 2025.
+
+  ## Collection and preparation
+
+  - Collected and cleaned artifact records from museums in Gansu, Hunan, Shanghai, Shanxi, Shenyang and Taipei.
+  - Built a MongoDB pipeline to integrate and deduplicate the records.
+
+  ## Cloud motifs
+
+  The Traditional Chinese Cloud Motifs Report dataset is grouped by category, technique, material and origin.
+
+  ![Categories](/uploads/yunwen/category.png)
+
+  ![Techniques](/uploads/yunwen/technique.png)
+
+  ![Materials](/uploads/yunwen/material.png)
+
+  ![Origins](/uploads/yunwen/origin.png)
+
+  ## Recognition and exhibition
+
+  - Built the KG4Story knowledge graph and accompanying RAG documentation.
+  - Trained and deployed a Cascade Swin detector with MMDetection.
+  - Contributed to the development and launch of the digital exhibition.
 ---
 
 ## 项目简介

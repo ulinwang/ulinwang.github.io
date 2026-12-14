@@ -1,63 +1,37 @@
 import type { Metadata } from 'next';
 import Script from 'next/script';
-import { Noto_Sans_SC, Space_Grotesk, JetBrains_Mono } from 'next/font/google';
 import './globals.css';
+import '@/components/landing.css';
+import '@/components/world.css';
+import '@/components/books.css';
+import '@/components/project.css';
+import '@/components/editorial.css';
 import CustomCursor from '@/components/CustomCursor';
-import SmoothScroll from '@/components/SmoothScroll';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
-import Frame from '@/components/Frame';
 import UiPrefsProvider from '@/components/UiPrefs';
 import GaPageView from '@/components/GaPageView';
-import { getAbout } from '@/lib/content';
-
-const sans = Noto_Sans_SC({
-  subsets: ['latin'],
-  weight: ['400', '500', '700'],
-  variable: '--font-sans',
-});
-
-const display = Space_Grotesk({
-  subsets: ['latin'],
-  weight: ['500', '700'],
-  variable: '--font-display',
-});
-
-const mono = JetBrains_Mono({
-  subsets: ['latin'],
-  weight: ['400', '500', '700'],
-  variable: '--font-mono',
-});
+import { getAbout, getIsland } from '@/lib/content';
 
 export const metadata: Metadata = {
-  title: '王友林 UlinWang — AI 产品经理 × 全栈开发者',
-  description:
-    '王友林（UlinWang）的个人作品集：LLM 多智能体仿真、知识图谱、浏览器扩展与 AI 工具链。',
+  metadataBase: new URL('https://youlinwang.vercel.app'),
+  title: '王友林 UlinWang — AI 产品经理与全栈开发者',
+  description: '在友林岛探索王友林的个人作品、工作与教育经历，以及关于智能体、知识图谱和产品设计的笔记。',
 };
 
-// 水合前从 localStorage 恢复语言/主题，避免闪烁
-const prefsScript = `(function(){try{var l=localStorage.getItem('ui-lang');var t=localStorage.getItem('ui-theme');var d=document.documentElement;if(l)d.dataset.lang=l;if(t)d.dataset.theme=t;}catch(e){}})()`;
+const prefsScript = `(function(){try{var l=localStorage.getItem('ui-lang'),t=localStorage.getItem('ui-theme'),d=document.documentElement;if(l==='en'){d.dataset.lang=l;d.lang=l}if(t==='dark')d.dataset.theme=t}catch{}})()`;
 
-export default function RootLayout({
-  children,
-}: Readonly<{ children: React.ReactNode }>) {
-  const about = getAbout();
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  const { github, email, xhs } = getAbout();
+  const island = getIsland();
   return (
-    <html
-      lang="zh-CN"
-      data-theme="dark"
-      data-lang="zh"
-      className={`${sans.variable} ${display.variable} ${mono.variable}`}
-    >
+    <html lang="zh-CN" data-theme="light" data-lang="zh" suppressHydrationWarning>
       <head>
+        <link rel="icon" href="/icon.svg" type="image/svg+xml" />
         <script dangerouslySetInnerHTML={{ __html: prefsScript }} />
       </head>
-      <body className="font-sans antialiased">
-        {/* GA4：G-9QE68891YP，匿名化 IP；路由切换由 GaPageView 上报 */}
-        <Script
-          src="https://www.googletagmanager.com/gtag/js?id=G-9QE68891YP"
-          strategy="afterInteractive"
-        />
+      <body>
+        <Script src="https://www.googletagmanager.com/gtag/js?id=G-9QE68891YP" strategy="afterInteractive" />
         <Script id="ga4-init" strategy="afterInteractive">
           {`window.dataLayer = window.dataLayer || [];
 function gtag(){dataLayer.push(arguments);}
@@ -67,10 +41,9 @@ gtag('config', 'G-9QE68891YP', { anonymize_ip: true });`}
         <UiPrefsProvider>
           <GaPageView />
           <CustomCursor />
-          <Frame />
-          <Navbar />
-          <SmoothScroll>{children}</SmoothScroll>
-          <Footer github={about.github} email={about.email} xhs={about.xhs} />
+          <Navbar island={island} />
+          {children}
+          <Footer github={github} email={email} xhs={xhs} />
         </UiPrefsProvider>
       </body>
     </html>

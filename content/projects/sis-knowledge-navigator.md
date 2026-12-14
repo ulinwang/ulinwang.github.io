@@ -9,8 +9,21 @@ featured: false
 title_en: 'Xuehai Lingshu — Competency-Graph Education Navigator'
 description_en: 'Project lead: Scrapy job-data crawling plus LLM skill extraction into a 71-node / 79-edge competency graph; Neo4j + LangChain dual-agent with Gradio/D3.js interactive visualization.'
 order: 4
-x: 220
-y: 540
+spine: 学海灵枢
+spine_en: Xuehai Lingshu
+cover_tone: mauve
+tags_en: [Knowledge graph, Neo4j, LangChain]
+body_en: |
+  ## Learning paths
+
+  I led the project to build a competency-based education navigator for students.
+
+  ## From vacancies to skills
+
+  - Collected job descriptions with Scrapy and extracted skills using language models.
+  - Built a competency graph with 71 nodes and 79 relationships in Neo4j.
+  - Used two LangChain agents for questions and answers.
+  - Made the graph explorable with Gradio and D3.js.
 ---
 
 ## 项目简介

@@ -5,6 +5,7 @@ period: 2026.09—2028.06
 school_en: 'The Chinese University of Hong Kong, Shenzhen'
 degree_en: 'M.Sc. Information Management & Business Analysis'
 order: 2
+body_en: Master's student, class of 2028.
 ---
 
 硕士在读（2028 届）。

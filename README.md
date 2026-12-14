@@ -5,23 +5,30 @@
 ## 技术栈
 
 - **Next.js 15**（App Router，SSR/SSG 混合，部署于 Vercel）+ TypeScript
-- **Tailwind CSS** 深色主题
-- **framer-motion**（入场/悬停动画）、**gsap**（滚动叙事，含隐藏标签页/超时兜底）、**lenis**（平滑滚动）
-- 自定义光标（桌面端；移动端与 `prefers-reduced-motion` 自动禁用）
+- **Three.js** 在 `/world` 按需加载。第三人称相机跟随撑伞的旅人。地形、地标、步道、桥和地图共用 `lib/island.ts` 的坐标，无 WebGL 2 时仍可通过平面地图访问所有页面。
+- 使用 WASD 行走、Shift 加速、左右方向键转向，拖动环顾，滚轮调整镜头远近。触屏可同时操作摇杆与视角。点击地面可自动寻路。点击建筑或地图图标直接进入页面，靠近建筑时按 E 也可进入。按 M 展开或收起地图，点击地图空地前往，按 Esc 关闭大地图或停止行走，按 0 回到出发点。
+- **Tailwind CSS** 与组件样式表，纸白与深色主题，中英切换。首屏采用分层 SVG 和 CSS 动画，触屏与系统减少动态效果设置会禁用磁吸光标。
 - 内容管理：**Decap CMS** + Markdown 文件（`content/`），线上走 GitHub OAuth（serverless functions）
 
 ## 目录结构
 
 ```
-app/                 页面（app/page.tsx 单页 + app/projects/[slug] 详情页）
-app/api/auth/        Decap GitHub OAuth 入口（serverless）
-app/api/callback/    Decap GitHub OAuth 回调（serverless）
-components/          Navbar, CustomCursor, SmoothScroll, Hero, Intro, About, Portfolio, ProjectCard, Footer ...
+app/                 首页、world、intro、projects、projects/[slug]、blog、blog/[slug]、about
+app/api/auth/        Decap GitHub OAuth 入口
+app/api/callback/    Decap GitHub OAuth 回调，同源窗口通信并校验短期 state
+components/          Hero、World、IslandMap、Bookshelf、ProjectDetail、CanvasBoard、Journal 等
 content/
-  site/              简介 intro.md、关于 about.md（Decap `site` 文件集合）
-  projects/          项目 Markdown（Decap `projects` 文件夹集合）
-lib/content.ts       用 gray-matter 读取 content/ 并渲染 Markdown
-lib/scroll.ts        lenis 实例共享 + 锚点平滑滚动
+  site/              首页与地标 world.md、简介 intro.md、联系 about.md
+  projects/          作品书脊、封面、关联项目与中英文画布内容
+  blog/              博客文章，只有 published 为 true 的文章会生成公开页面
+  experience/        工作经历
+  education/         教育经历
+lib/content.ts       用 gray-matter 读取内容，用 remark 渲染和拆分画布章节
+lib/islandModel.ts   建筑、庭院、光照与小船
+lib/islandEnvironment.ts  天空、远山、水面和飘落的花瓣
+lib/islandTraveler.ts     旅人、纸伞和行走动画
+lib/islandTravel.ts       可通行区域与步行寻路
+lib/islandScene.ts        跟随镜头、输入、地图同步和资源释放
 public/admin/        Decap CMS（index.html + config.yml）
 public/uploads/      CMS 媒体目录（含云纹分析图 public/uploads/yunwen/）
 ```
@@ -42,7 +49,11 @@ npm run dev        # http://localhost:3000
 
 ## 内容编辑（Decap CMS）
 
-管理界面位于 `/admin/`。
+[管理后台](https://youlinwang.vercel.app/admin) 通过 `/admin/config.yml` 加载配置。首页、地标名称、个人资料、作品、博客、工作与教育经历可分别编辑。双语内容使用独立输入框，未填英文时回退到中文。
+
+- 作品正文中的一级或二级标题会新建画布节点，单独成段的图片也会生成节点。封面可选择装帧颜色、上传插画，项目间可互相关联。画布支持拖动、滚轮、捏合、方向键、加减键和 `0` 复位。
+- 新文章默认不展示。勾选「在站点展示」并发布后，Vercel 会生成文章路由。仓库是公开的，请勿将私密草稿或凭证提交到仓库。
+- 线上登录请从正式域名的 `/admin` 发起。GitHub 回调只给同源的 CMS 窗口返回认证结果。
 
 ### 线上编辑（Vercel + GitHub OAuth）
 
@@ -70,8 +81,9 @@ npm run dev
 ## 数据分析（GA4 + 看板）
 
 - 全站通过 `next/script`（afterInteractive）加载 gtag.js，Measurement ID `G-9QE68891YP`，开启 `anonymize_ip`；App Router 路由切换由 `components/GaPageView.tsx` 上报 `page_view`。
-- 看板页：`/admin/dashboard`（纯静态页 `public/admin/dashboard/index.html`，与 Decap 无路由冲突；Decap 页右下角有入口链接）。UI 跟随主站设计系统与语言/主题偏好（localStorage `ui-lang`/`ui-theme`）。
-- 数据接口：`app/api/ga/route.ts` 调用 GA4 Data API（runReport + runRealtimeReport），服务账号 JWT 认证（手写 RS256，无额外依赖）。
+- 从管理后台左下角进入[数据看板](https://youlinwang.vercel.app/admin/dashboard)。看板沿用主站的语言和主题，单独通过 GitHub 验证站主身份。使用现有 OAuth 应用和回调地址，无需新增密钥。允许访问的 GitHub 账号 ID 在 `lib/dashboard.ts` 中指定为 `ulinwang` 的数字 ID。
+- 站主登录后取得 30 分钟的 HttpOnly 签名 Cookie，只对 `/api/ga` 生效。点击「退出看板」可提前结束会话，不影响 CMS。未登录时统计接口返回 401，响应不进入共享缓存。
+- `app/api/ga/route.ts` 使用服务账号 JWT 调用 GA4 Data API，按媒体资源时区展示含今天在内的 30 天和实时人数。
 
 ### 看板所需环境变量（Vercel）
 
@@ -90,6 +102,7 @@ npm run dev
 ## 构建
 
 ```bash
+npm run lint       # ESLint
 npm run build      # 生产构建（SSR/SSG）
 npm start          # 本地预览生产构建
 ```

@@ -1,25 +1,9 @@
-import type { Metadata } from 'next';
-import { getAbout } from '@/lib/content';
+import { getAbout, markdownToHtml } from '@/lib/content';
 import About from '@/components/About';
 
-export const metadata: Metadata = {
-  title: '关于我 — 王友林 UlinWang',
-  description: '联系方式与社媒：GitHub、邮箱、小红书。',
-};
+export const metadata = { title: '联系我 — 王友林', description: '王友林的邮箱与社交主页。' };
 
-export default function AboutPage() {
+export default async function AboutPage() {
   const about = getAbout();
-
-  return (
-    <main className="min-h-screen">
-      <About
-        title={about.title}
-        bodyZh={about.body}
-        bodyEn={about.bodyEn}
-        github={about.github}
-        email={about.email}
-        xhs={about.xhs}
-      />
-    </main>
-  );
+  return <About {...about} body={await markdownToHtml(about.body)} bodyEn={await markdownToHtml(about.bodyEn)} />;
 }

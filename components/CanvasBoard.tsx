@@ -1,456 +1,193 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import gsap from 'gsap';
-import type { ProjectMeta } from '@/lib/content';
-import { useUiPrefs } from '@/components/UiPrefs';
+import { useLayoutEffect, useRef, type ReactNode } from 'react';
+import { useUiPrefs } from './UiPrefs';
 
-const WORLD_W = 1800;
-const WORLD_H = 1100;
-const MIN_SCALE = 0.4;
-const MAX_SCALE = 2;
-const NODE_W = 260;
-const MAP_W = 160;
-const MAP_H = Math.round((WORLD_H / WORLD_W) * MAP_W);
+interface Point { x: number; y: number }
+interface Bounds extends Point { w: number; h: number }
+type Command = 'plus' | 'minus' | 'reset' | 'previous' | 'next' | 'all';
 
-const pad = (n: number) => String(n).padStart(2, '0');
-const clamp = (v: number, lo: number, hi: number) =>
-  Math.min(hi, Math.max(lo, v));
+function bounds(items: Bounds[]): Bounds {
+  const x = Math.min(...items.map(p => p.x)), y = Math.min(...items.map(p => p.y));
+  const w = Math.max(...items.map(p => p.x+p.w))-x;
+  const h = Math.max(...items.map(p => p.y+p.h))-y;
+  return { x,y,w,h };
+}
 
-/**
- * 图纸桌画布：拖拽平移（惯性衰减）、滚轮以光标为锚缩放、双击节点进详情。
- * DOM transform 方案（translate + scale 容器），所有变换走 ref 直写 DOM。
- * 粗指针设备（移动端）降级为列表。
- */
-export default function CanvasBoard({ projects }: { projects: ProjectMeta[] }) {
-  const router = useRouter();
-  const { t, lang } = useUiPrefs();
-  const viewportRef = useRef<HTMLDivElement>(null);
-  const worldRef = useRef<HTMLDivElement>(null);
-  const mapViewRef = useRef<HTMLDivElement>(null);
-  const scaleLabelRef = useRef<HTMLSpanElement>(null);
-  const hintRef = useRef<HTMLDivElement>(null);
-  const resetRef = useRef<(() => void) | null>(null);
-  const nodeRefs = useRef<(HTMLDivElement | null)[]>([]);
-
-  const [coarse, setCoarse] = useState<boolean | null>(null);
-
-  useEffect(() => {
-    setCoarse(window.matchMedia('(pointer: coarse)').matches);
-  }, []);
-
-  useEffect(() => {
-    if (coarse) return;
-    const viewport = viewportRef.current;
-    const world = worldRef.current;
-    if (!viewport || !world) return;
-
-    gsap.ticker.lagSmoothing(0);
-
-    // ---- 视图状态（ref 直写，不走 React state）----
-    const vw = () => viewport.clientWidth;
-    const vh = () => viewport.clientHeight;
-    let scale = 0.85;
-    let tx = (vw() - WORLD_W * scale) / 2;
-    let ty = (vh() - WORLD_H * scale) / 2 + 24;
-
-    // 复位目标：初始位置、100% 缩放（重新居中）
-    const home = () => ({
-      scale: 1,
-      tx: (vw() - WORLD_W) / 2,
-      ty: (vh() - WORLD_H) / 2 + 24,
-    });
-
-    const clampView = () => {
-      const m = 200; // 允许越界拖动的余量
-      tx = clamp(tx, vw() - WORLD_W * scale - m, m);
-      ty = clamp(ty, vh() - WORLD_H * scale - m, m);
+export default function CanvasBoard({ children }: { children: ReactNode }) {
+  const { lang, t } = useUiPrefs();
+  const viewport = useRef<HTMLDivElement>(null);
+  const board = useRef<HTMLDivElement>(null);
+  const percent = useRef<HTMLOutputElement>(null);
+  const commands = useRef<(action: Command) => void>(() => {});
+  useLayoutEffect(() => {
+    const view = viewport.current!, plane = board.current!;
+    const nodes = Array.from(plane.children) as HTMLElement[];
+    let pose = { x:0,y:0,k:1 }, rects: Bounds[] = [], current = 1, manual = false;
+    let w = 0, h = 0, animation = 0, moved = false;
+    const pointers = new Map<number,Point>();
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+    const paint = () => {
+      plane.style.transform = `translate3d(${pose.x}px,${pose.y}px,0) scale(${pose.k})`;
+      view.style.backgroundPosition = `${pose.x}px ${pose.y}px`;
+      view.style.backgroundSize = `${36*pose.k}px ${36*pose.k}px`;
+      percent.current!.value = `${Math.round(pose.k*100)}%`;
     };
-
-    const apply = () => {
-      world.style.transform = `translate(${tx}px, ${ty}px) scale(${scale})`;
-      // minimap 视口框
-      if (mapViewRef.current) {
-        const k = MAP_W / WORLD_W;
-        mapViewRef.current.style.left = `${(-tx / scale) * k}px`;
-        mapViewRef.current.style.top = `${(-ty / scale) * k}px`;
-        mapViewRef.current.style.width = `${(vw() / scale) * k}px`;
-        mapViewRef.current.style.height = `${(vh() / scale) * k}px`;
-      }
-      if (scaleLabelRef.current) {
-        scaleLabelRef.current.textContent = `${Math.round(scale * 100)}%`;
-      }
-      // 简单视口裁剪
-      const margin = 320;
-      nodeRefs.current.forEach((el, i) => {
-        if (!el) return;
-        const p = projects[i];
-        const sx = tx + p.x * scale;
-        const sy = ty + p.y * scale;
-        const visible =
-          sx > -NODE_W * scale - margin &&
-          sx < vw() + margin &&
-          sy > -160 * scale - margin &&
-          sy < vh() + margin;
-        el.style.display = visible ? '' : 'none';
-      });
-    };
-    apply();
-
-    // ---- 入场：节点机械弹出 ----
-    const nodes = nodeRefs.current.filter(Boolean) as HTMLDivElement[];
-    if (document.visibilityState === 'hidden') {
-      gsap.set(nodes, { opacity: 1, scale: 1 });
-    } else {
-      const tween = gsap.fromTo(
-        nodes,
-        { opacity: 0, scale: 0.92 },
-        {
-          opacity: 1,
-          scale: 1,
-          duration: 0.25,
-          ease: 'steps(3)',
-          stagger: 0.07,
-        },
-      );
-      const safety = window.setTimeout(() => {
-        if (tween.progress() < 1) tween.progress(1);
-      }, 2500);
-      tween.eventCallback('onComplete', () => window.clearTimeout(safety));
-    }
-
-    // ---- 顶部 hint 数秒后淡出 ----
-    const hintTimer = window.setTimeout(() => {
-      if (hintRef.current) hintRef.current.style.opacity = '0';
-    }, 4000);
-
-    // ---- 拖拽平移（含惯性）----
-    let dragging = false;
-    let lastX = 0;
-    let lastY = 0;
-    let velX = 0;
-    let velY = 0;
-    let inertiaRaf = 0;
-    const pointers = new Map<number, { x: number; y: number }>();
-    let pinchDist = 0;
-    // 单击/拖拽判定
-    let downX = 0;
-    let downY = 0;
-    let movedDist = 0;
-    let downSlug: string | null = null;
-
-    const stopInertia = () => {
-      cancelAnimationFrame(inertiaRaf);
-      inertiaRaf = 0;
-    };
-
-    const startInertia = () => {
-      stopInertia();
-      const step = () => {
-        velX *= 0.95;
-        velY *= 0.95;
-        if (Math.hypot(velX, velY) < 0.05) return;
-        tx += velX;
-        ty += velY;
-        clampView();
-        apply();
-        inertiaRaf = requestAnimationFrame(step);
+    const frame = (target: Bounds, max: number, immediate=false) => {
+      cancelAnimationFrame(animation);
+      const k = Math.max(.08,Math.min(max,(w-44)/target.w,(h-52)/target.h));
+      const final = { x:(w-target.w*k)/2-target.x*k, y:(h-target.h*k)/2-target.y*k, k };
+      if (immediate || reduced.matches || document.hidden) { pose=final; paint(); return; }
+      const start = performance.now(), initial = {...pose};
+      const tick = (now: number) => {
+        const f = Math.max(0,1-(now-start)/460)**4;
+        pose = { x:final.x+f*(initial.x-final.x), y:final.y+f*(initial.y-final.y), k:final.k+f*(initial.k-final.k) };
+        paint();
+        if (f>0) animation=requestAnimationFrame(tick);
       };
-      inertiaRaf = requestAnimationFrame(step);
+      animation=requestAnimationFrame(tick);
     };
-
-    // 复位视图：动画回初始位置 + 100% 缩放；隐藏页直通终态 + 超时兜底
-    const resetView = () => {
-      stopInertia();
-      const target = home();
-      if (document.visibilityState === 'hidden') {
-        tx = target.tx;
-        ty = target.ty;
-        scale = target.scale;
-        apply();
-        return;
-      }
-      const proxy = { tx, ty, scale };
-      const tween = gsap.to(proxy, {
-        ...target,
-        duration: 0.5,
-        ease: 'power4.out',
-        onUpdate: () => {
-          tx = proxy.tx;
-          ty = proxy.ty;
-          scale = proxy.scale;
-          apply();
-        },
+    function home(immediate=false) {
+      current = 1;
+      manual = false;
+      frame(w<740 ? rects[1] : bounds(rects.slice(0,4)),1.12,immediate);
+    }
+    function layout() {
+      const oldW=w, oldH=h;
+      w = view.clientWidth; h = view.clientHeight;
+      const ends = [-12, -48, 16];
+      rects = nodes.map((node,i) => {
+        const col = i===0 ? 0 : i<=2 ? 1 : i===3 ? 2 : ends.indexOf(Math.min(...ends));
+        const x = [0,420,916][col] + (i===0?32:0), y = ends[col];
+        node.style.left = `${x}px`;
+        node.style.top = `${y}px`;
+        ends[col] += node.offsetHeight + 42;
+        return { x,y,w:node.offsetWidth,h:node.offsetHeight };
       });
-      const safety = window.setTimeout(() => {
-        if (tween.progress() < 1) tween.progress(1);
-      }, 1200);
-      tween.eventCallback('onComplete', () => window.clearTimeout(safety));
+      if (!manual) home(true);
+      else if (w!==oldW || h!==oldH) { pose.x+=(w-oldW)/2; pose.y+=(h-oldH)/2; paint(); }
+    }
+    const observer = new ResizeObserver(layout);
+    observer.observe(view);
+    nodes.forEach(n => observer.observe(n));
+    layout();
+    function zoom(center: Point, multiplier: number) {
+      cancelAnimationFrame(animation);
+      manual=true;
+      const k = Math.max(.08,Math.min(3.5,pose.k*multiplier));
+      pose = { x:center.x-(center.x-pose.x)*k/pose.k, y:center.y-(center.y-pose.y)*k/pose.k, k };
+      paint();
+    }
+    const local = (e: MouseEvent) => {
+      const r = view.getBoundingClientRect();
+      return { x:e.clientX-r.left, y:e.clientY-r.top };
     };
-    resetRef.current = resetView;
-
-    const zoomAt = (cx: number, cy: number, next: number) => {
-      const newScale = clamp(next, MIN_SCALE, MAX_SCALE);
-      const k = newScale / scale;
-      tx = cx - (cx - tx) * k;
-      ty = cy - (cy - ty) * k;
-      scale = newScale;
-      clampView();
-      apply();
-    };
-
-    const onPointerDown = (e: PointerEvent) => {
-      try {
-        viewport.setPointerCapture(e.pointerId);
-      } catch {
-        // 合成事件（自动化测试）没有真实 pointerId，忽略
-      }
-      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      stopInertia();
-      if (pointers.size === 1) {
-        dragging = true;
-        lastX = e.clientX;
-        lastY = e.clientY;
-        velX = 0;
-        velY = 0;
-        downX = e.clientX;
-        downY = e.clientY;
-        movedDist = 0;
-        downSlug =
-          (e.target as HTMLElement)
-            .closest('[data-slug]')
-            ?.getAttribute('data-slug') ?? null;
-      } else if (pointers.size === 2) {
-        dragging = false;
-        const [a, b] = [...pointers.values()];
-        pinchDist = Math.hypot(a.x - b.x, a.y - b.y);
-      }
-    };
-
-    const onPointerMove = (e: PointerEvent) => {
-      if (!pointers.has(e.pointerId)) return;
-      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-
-      if (pointers.size === 2) {
-        // 双指缩放
-        const [a, b] = [...pointers.values()];
-        const dist = Math.hypot(a.x - b.x, a.y - b.y);
-        const rect = viewport.getBoundingClientRect();
-        const cx = (a.x + b.x) / 2 - rect.left;
-        const cy = (a.y + b.y) / 2 - rect.top;
-        if (pinchDist > 0) zoomAt(cx, cy, scale * (dist / pinchDist));
-        pinchDist = dist;
-        return;
-      }
-
-      if (!dragging) return;
-      const dx = e.clientX - lastX;
-      const dy = e.clientY - lastY;
-      lastX = e.clientX;
-      lastY = e.clientY;
-      movedDist += Math.hypot(dx, dy);
-      // 指数平滑速度，惯性更顺
-      velX = velX * 0.7 + dx * 0.3;
-      velY = velY * 0.7 + dy * 0.3;
-      tx += dx;
-      ty += dy;
-      clampView();
-      apply();
-    };
-
-    const onPointerUp = (e: PointerEvent) => {
-      pointers.delete(e.pointerId);
-      if (pointers.size === 0 && dragging) {
-        dragging = false;
-        const isClick =
-          movedDist < 6 &&
-          Math.hypot(e.clientX - downX, e.clientY - downY) < 6 &&
-          downSlug;
-        if (isClick && downSlug) {
-          router.push(`/projects/${downSlug}`);
-        } else {
-          startInertia();
-        }
-        downSlug = null;
-      }
-      if (pointers.size < 2) pinchDist = 0;
-    };
-
-    const onWheel = (e: WheelEvent) => {
+    const wheel = (e: WheelEvent) => {
       e.preventDefault();
-      const rect = viewport.getBoundingClientRect();
-      zoomAt(
-        e.clientX - rect.left,
-        e.clientY - rect.top,
-        scale * Math.exp(-e.deltaY * 0.0016),
-      );
+      zoom(local(e),Math.exp(-e.deltaY*(e.deltaMode===1?.04:.0018)));
     };
-
-    viewport.addEventListener('pointerdown', onPointerDown);
-    viewport.addEventListener('pointermove', onPointerMove);
-    viewport.addEventListener('pointerup', onPointerUp);
-    viewport.addEventListener('pointercancel', onPointerUp);
-    viewport.addEventListener('wheel', onWheel, { passive: false });
-
-    const onResize = () => {
-      clampView();
-      apply();
+    function down(e: PointerEvent) {
+      if (e.button!==0 || (e.target as Element).closest('a,button')) return;
+      cancelAnimationFrame(animation);
+      pointers.set(e.pointerId,local(e));
+      view.setPointerCapture(e.pointerId);
+      view.dataset.pointer='held';
+      moved=pointers.size>1;
+    }
+    function move(e: PointerEvent) {
+      const previous=pointers.get(e.pointerId);
+      if (!previous) return;
+      const next=local(e), dx=next.x-previous.x, dy=next.y-previous.y;
+      if (!moved && Math.hypot(dx,dy)<4) return;
+      manual=moved=true;
+      pointers.set(e.pointerId,next);
+      if (pointers.size===2) {
+        const other=[...pointers.values()].find(p => p!==next)!;
+        const distance=(p: Point) => Math.hypot(p.x-other.x,p.y-other.y);
+        const d=distance(previous);
+        if (d>0) zoom({ x:(other.x+previous.x)/2, y:(other.y+previous.y)/2 }, distance(next)/d);
+      }
+      pose.x+=dx/pointers.size;
+      pose.y+=dy/pointers.size;
+      paint();
+    }
+    function up(e: PointerEvent) {
+      if (!pointers.delete(e.pointerId)) return;
+      if (pointers.size===0) view.dataset.pointer='drag';
+      if (moved || e.type!=='pointerup') return;
+      const point=local(e);
+      const x=(point.x-pose.x)/pose.k, y=(point.y-pose.y)/pose.k;
+      const i=rects.findIndex(b=>x>=b.x && x<=b.x+b.w && y>=b.y && y<=b.y+b.h);
+      if (i<0) return;
+      current=i;
+      manual=true;
+      const preview=nodes[i].querySelector<HTMLButtonElement>('[data-preview]');
+      if (preview) preview.click();
+      else frame(rects[i],1.55);
+    }
+    commands.current = command => {
+      if (command==='reset') return home();
+      manual=true;
+      if (command==='all') return frame(bounds(rects),1.12);
+      if (command==='plus' || command==='minus') return zoom({x:w/2,y:h/2},command==='plus'?1.22:1/1.22);
+      current=(current+rects.length+(command==='next'?1:-1))%rects.length;
+      frame(rects[current],1.35);
     };
-    window.addEventListener('resize', onResize);
-
+    function keydown(e: KeyboardEvent) {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const direction: Record<string,Command> = { '+':'plus','=':'plus','-':'minus','0':'reset', Home:'reset', PageUp:'previous',PageDown:'next' };
+      if (direction[e.key]) { e.preventDefault(); commands.current(direction[e.key]); return; }
+      if (!e.key.startsWith('Arrow')) return;
+      e.preventDefault();
+      manual=true;
+      cancelAnimationFrame(animation);
+      if (e.key==='ArrowUp') pose.y+=64;
+      if (e.key==='ArrowDown') pose.y-=64;
+      if (e.key==='ArrowLeft') pose.x+=64;
+      if (e.key==='ArrowRight') pose.x-=64;
+      paint();
+    }
+    const focus = (e: FocusEvent) => {
+      if (e.target===view || !(e.target instanceof Element) || !e.target.matches(':focus-visible')) return;
+      const i=nodes.findIndex(node => node.contains(e.target as Node));
+      if (i>=0) { current=i; manual=true; frame(rects[i],1,true); }
+    };
+    view.addEventListener('wheel',wheel,{passive:false});
+    view.addEventListener('pointerdown',down);
+    view.addEventListener('pointermove',move);
+    view.addEventListener('pointerup',up);
+    view.addEventListener('pointercancel',up);
+    view.addEventListener('lostpointercapture',up);
+    view.addEventListener('keydown',keydown);
+    view.addEventListener('focusin',focus);
     return () => {
-      window.clearTimeout(hintTimer);
-      stopInertia();
-      viewport.removeEventListener('pointerdown', onPointerDown);
-      viewport.removeEventListener('pointermove', onPointerMove);
-      viewport.removeEventListener('pointerup', onPointerUp);
-      viewport.removeEventListener('pointercancel', onPointerUp);
-      viewport.removeEventListener('wheel', onWheel);
-      window.removeEventListener('resize', onResize);
+      cancelAnimationFrame(animation);
+      observer.disconnect();
+      view.removeEventListener('wheel',wheel);
+      view.removeEventListener('pointerdown',down);
+      view.removeEventListener('pointermove',move);
+      view.removeEventListener('pointerup',up);
+      view.removeEventListener('pointercancel',up);
+      view.removeEventListener('lostpointercapture',up);
+      view.removeEventListener('keydown',keydown);
+      view.removeEventListener('focusin',focus);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [coarse]);
-
-  // 移动端降级：列表
-  if (coarse) {
-    return (
-      <main className="min-h-screen px-6 pb-24 pt-24">
-        <p className="font-mono text-[11px] tracking-[0.3em] text-dim">
-          {t.works.listMode}
-        </p>
-        <div className="mt-6 border-t border-line">
-          {projects.map((p) => (
-            <Link
-              key={p.slug}
-              href={`/projects/${p.slug}`}
-              className="block border-b border-line py-4"
-            >
-              <span className="font-mono text-[10px] tracking-[0.25em] text-accent">
-                P.{pad(p.order)}
-              </span>
-              <span className="mt-1 block font-display font-bold">
-                {p.title}
-              </span>
-            </Link>
-          ))}
-        </div>
-      </main>
-    );
-  }
-
-  return (
-    <main className="fixed inset-0 overflow-hidden bg-ink">
-      {/* 顶部 hint */}
-      <div
-        ref={hintRef}
-        className="pointer-events-none absolute left-1/2 top-20 z-20 -translate-x-1/2 border border-line bg-ink px-3 py-1.5 font-mono text-[10px] tracking-[0.3em] text-dim transition-opacity duration-500"
-      >
-        {t.works.hint}
+  }, [lang]);
+  return <>
+    <div className="paper-viewport" data-pointer="drag" tabIndex={0} role="region" aria-label={t.drag} ref={viewport}>
+      <div className="paper-plane" ref={board}>{children}</div>
+    </div>
+    <div className="board-tools">
+      <p>{t.drag}</p>
+      <div className="board-strip">
+        <button onClick={() => commands.current('previous')} aria-label={t.prev}>←</button>
+        <button onClick={() => commands.current('next')} aria-label={t.next}>→</button>
+        <button onClick={() => commands.current('minus')} aria-label={t.minus}>−</button>
+        <output ref={percent}>100%</output>
+        <button onClick={() => commands.current('plus')} aria-label={t.plus}>+</button>
+        <button onClick={() => commands.current('all')}>{lang==='zh'?'全览':'Fit all'}</button>
+        <button onClick={() => commands.current('reset')}>{t.reset}</button>
       </div>
-
-      {/* 视口 */}
-      <div
-        ref={viewportRef}
-        className="absolute inset-0 touch-none select-none"
-        style={{ cursor: 'grab' }}
-      >
-        {/* 世界平面 */}
-        <div
-          ref={worldRef}
-          className="bg-dotgrid absolute left-0 top-0 border border-line"
-          style={{
-            width: WORLD_W,
-            height: WORLD_H,
-            transformOrigin: '0 0',
-          }}
-        >
-          {/* 世界平面标尺文字 */}
-          <span className="absolute left-2 top-2 font-mono text-[10px] tracking-[0.3em] text-dim">
-            {t.works.sheet}
-          </span>
-          <span className="absolute bottom-2 right-2 font-mono text-[10px] tracking-[0.3em] text-dim">
-            {WORLD_W}×{WORLD_H}
-          </span>
-
-          {projects.map((p, i) => (
-            <div
-              key={p.slug}
-              ref={(el) => {
-                nodeRefs.current[i] = el;
-              }}
-              data-cursor
-              data-slug={p.slug}
-              onDoubleClick={() => router.push(`/projects/${p.slug}`)}
-              className="group absolute border border-line bg-ink p-3 opacity-0 transition-colors hover:border-accent hover:bg-paper"
-              style={{ left: p.x, top: p.y, width: NODE_W }}
-            >
-              <div className="flex items-center justify-between font-mono text-[10px] tracking-[0.2em] text-dim group-hover:text-ink">
-                <span className={p.featured ? 'bg-accent px-1 text-white' : ''}>
-                  P.{pad(p.order)}
-                </span>
-                <span>
-                  X:{String(p.x).padStart(4, '0')} Y:{String(p.y).padStart(4, '0')}
-                </span>
-              </div>
-              <h2 className="mt-2 font-display text-sm font-bold leading-snug group-hover:text-ink">
-                {lang === 'en' ? p.titleEn : p.title}
-              </h2>
-              {/* hover 浮层：简介 */}
-              <div className="mt-2 hidden border-t border-line pt-2 group-hover:block">
-                <p className="text-[11px] leading-relaxed text-dim group-hover:text-ink">
-                  {lang === 'en' ? p.descriptionEn : p.description}
-                </p>
-                <p className="mt-2 font-mono text-[9px] tracking-[0.25em] text-accent group-hover:text-ink">
-                  {t.works.open}
-                </p>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* 左下：缩放比例尺 + 复位按钮 */}
-      <div className="absolute bottom-8 left-6 z-20 flex items-center gap-2">
-        <div className="border border-line bg-ink px-3 py-1.5 font-mono text-[10px] tracking-[0.25em] text-dim">
-          {t.works.zoom}{' '}
-          <span ref={scaleLabelRef} className="text-paper">
-            85%
-          </span>
-        </div>
-        <button
-          type="button"
-          data-cursor
-          onClick={() => resetRef.current?.()}
-          className="border border-line bg-ink px-3 py-1.5 font-mono text-[10px] tracking-[0.25em] text-dim transition-colors hover:bg-accent hover:text-white"
-        >
-          {t.works.reset}
-        </button>
-      </div>
-
-      {/* 右下 minimap */}
-      <div
-        className="absolute bottom-8 right-6 z-20 border border-line bg-ink"
-        style={{ width: MAP_W, height: MAP_H }}
-      >
-        <div className="relative h-full w-full overflow-hidden">
-          {projects.map((p) => (
-            <span
-              key={p.slug}
-              className="absolute h-1 w-1 bg-dim"
-              style={{
-                left: (p.x / WORLD_W) * MAP_W,
-                top: (p.y / WORLD_H) * MAP_H,
-              }}
-            />
-          ))}
-          <div
-            ref={mapViewRef}
-            className="absolute border border-accent"
-          />
-        </div>
-      </div>
-    </main>
-  );
+    </div>
+  </>;
 }

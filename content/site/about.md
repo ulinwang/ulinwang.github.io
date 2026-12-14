@@ -2,7 +2,7 @@
 title: 关于我
 github: https://github.com/ulinwang
 email: ulinwang@163.com
-xhs: https://www.xiaohongshu.com
+xhs: ''
 body_en: I like turning research into products and ideas into code. Currently focused on LLM agents, prediction-market simulation, and knowledge graphs.
 ---
 

@@ -9,8 +9,22 @@ featured: false
 title_en: 'kimusic — AI Music Production Pipeline'
 description_en: 'A five-step concept-to-blueprint-to-code-to-MP3 workflow; MIDI generation rendered through FluidSynth/FFmpeg.'
 order: 8
-x: 1000
-y: 880
+spine: kimusic
+spine_en: kimusic
+cover_tone: ink
+tags_en: [AI tools, Python]
+body_en: |
+  ## A musical idea
+
+  kimusic takes a rough description of a composition and produces a playable MP3.
+
+  ## Five steps
+
+  1. Describe the music in natural language.
+  2. Generate a structured arrangement plan.
+  3. Translate the plan into MIDI generation code.
+  4. Render audio with FluidSynth and FFmpeg.
+  5. Export an MP3.
 ---
 
 ## 项目简介

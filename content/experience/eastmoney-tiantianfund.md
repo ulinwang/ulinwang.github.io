@@ -5,6 +5,11 @@ period: 2025.09—2025.11
 company_en: 'Eastmoney — Tiantian Fund'
 role_en: 'AI Product Manager'
 order: 2
+body_en: |
+  - Shipped AI insights for fund pages, market updates and major holdings.
+  - Led the rebuild and A/B testing of AI nickname generation.
+  - Defined metrics for user behavior and developed structured analysis prompts.
+  - Evaluated AgentScope and researched competing products.
 ---
 
 - 负责**基金品种页 AI 解读 / 行情播报 / 重仓股解读**全流程上线

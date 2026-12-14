@@ -8,8 +8,21 @@ featured: false
 title_en: 'LLM-Based Literature Recommendation Strategies'
 description_en: 'National student innovation program (rated Good): fine-tuned Qwen2.5-14B via LLaMA-Factory, prompt and positive/negative sampling strategies on citeulike-a, iterative Precision/Recall/F1 evaluation; agentic conversational recommendation.'
 order: 6
-x: 1260
-y: 580
+spine: 文献推荐策略
+spine_en: Paper Discovery
+cover_tone: ochre
+tags_en: [LLM fine-tuning, Recommender systems]
+body_en: |
+  ## Research project
+
+  This national undergraduate innovation project received a final rating of Good.
+
+  ## Recommendation experiments
+
+  - Fine-tuned Qwen2.5-14B with LLaMA-Factory.
+  - Developed prompt templates and positive and negative sampling strategies on citeulike-a.
+  - Iterated on precision, recall and F1.
+  - Built an agent that recommends papers based on a multi-turn discussion of research interests.
 ---
 
 ## 项目简介

@@ -5,13 +5,27 @@ tags:
   - 浏览器扩展
   - TypeScript
   - 产品化
-link: https://github.com/ulinwang/cuhk-sis-nova
 featured: true
 title_en: 'SIS Nova — CUHKSZ Course Helper Chrome Extension'
 description_en: 'MV3 + WXT + TypeScript course-planning workbench: course search & compare, cart sync, weekly timetable conflict detection. v1.0.0 officially released.'
 order: 3
-x: 1140
-y: 160
+spine: SIS Nova
+spine_en: SIS Nova
+cover_tone: ink
+tags_en: [Browser extension, TypeScript, Product]
+body_en: |
+  ## Course planning
+
+  SIS Nova is a Chrome extension for course selection at The Chinese University of Hong Kong, Shenzhen.
+
+  ## In the student portal
+
+  - A Shadow DOM isolates the workbench styles from the university portal.
+  - Compare courses, sync the official cart and check timetable conflicts on a weekly calendar.
+
+  ## Release
+
+  Version 1.0.0 uses Manifest V3, WXT and TypeScript. The release includes a privacy policy and SHA256 integrity checks.
 ---
 
 ## 项目简介

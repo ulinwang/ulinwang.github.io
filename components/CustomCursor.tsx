@@ -1,101 +1,65 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
+import { usePathname } from 'next/navigation';
 
-/**
- * 工程十字线光标：横纵两条 1px 参考线贯穿视口 + 交叉处小方块
- * + 右下角实时坐标读数（等宽字体）。悬停可点击元素时方块变荧光绿。
- * 仅 pointer:fine 启用；prefers-reduced-motion 与移动端不出现。
- */
 export default function CustomCursor() {
-  const rootRef = useRef<HTMLDivElement>(null);
-  const vRef = useRef<HTMLDivElement>(null);
-  const hRef = useRef<HTMLDivElement>(null);
-  const boxRef = useRef<HTMLDivElement>(null);
-  const readoutRef = useRef<HTMLDivElement>(null);
-
+  const ring = useRef<HTMLDivElement>(null);
+  const path = usePathname();
   useEffect(() => {
-    const finePointer = window.matchMedia('(pointer: fine)').matches;
-    const reducedMotion = window.matchMedia(
-      '(prefers-reduced-motion: reduce)',
-    ).matches;
-    if (!finePointer || reducedMotion) return;
-
-    document.documentElement.classList.add('custom-cursor');
-
-    let mouseX = -100;
-    let mouseY = -100;
-    let curX = -100;
-    let curY = -100;
-    let hovering = false;
-    let raf = 0;
-
-    const onMove = (e: MouseEvent) => {
-      mouseX = e.clientX;
-      mouseY = e.clientY;
+    const node = ring.current!;
+    const media = matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)');
+    let x = 0, y = 0, tx = 0, ty = 0, frame = 0;
+    let magnet: HTMLElement | null = null;
+    const draw = () => {
+      x += (tx - x) * 0.28;
+      y += (ty - y) * 0.28;
+      node.style.transform = `translate3d(${x}px,${y}px,0)`;
+      frame = Math.abs(x - tx) + Math.abs(y - ty) > 0.1 ? requestAnimationFrame(draw) : 0;
     };
-    const onOver = (e: MouseEvent) => {
-      hovering = Boolean(
-        (e.target as HTMLElement).closest('a, button, [data-cursor]'),
-      );
+    const reset = () => {
+      if (magnet) magnet.style.removeProperty('translate');
+      magnet = null;
     };
-    window.addEventListener('mousemove', onMove, { passive: true });
-    window.addEventListener('mouseover', onOver, { passive: true });
-
-    const pad = (n: number) => String(Math.max(0, Math.round(n))).padStart(4, '0');
-
-    const loop = () => {
-      curX += (mouseX - curX) * 0.35;
-      curY += (mouseY - curY) * 0.35;
-      if (vRef.current) vRef.current.style.transform = `translateX(${curX}px)`;
-      if (hRef.current) hRef.current.style.transform = `translateY(${curY}px)`;
-      if (boxRef.current) {
-        boxRef.current.style.transform = `translate(${curX}px, ${curY}px) translate(-50%, -50%)`;
-        boxRef.current.classList.toggle('cursor-hover', hovering);
+    const hide = () => {
+      reset();
+      node.hidden = true;
+      cancelAnimationFrame(frame);
+      frame = 0;
+    };
+    const move = (e: PointerEvent) => {
+      if (!media.matches || e.pointerType !== 'mouse') return hide();
+      const target = (e.target as Element).closest<HTMLElement>('a,button,[data-pointer]');
+      if (target?.dataset.pointer === 'held') return hide();
+      const next = target?.hasAttribute('data-magnet') ? target : null;
+      if (next !== magnet) reset();
+      tx = e.clientX;
+      ty = e.clientY;
+      if (next) {
+        magnet = next;
+        const r = next.getBoundingClientRect();
+        const dx = tx - r.left - r.width / 2, dy = ty - r.top - r.height / 2;
+        next.style.translate = `${dx * 0.13}px ${dy * 0.18}px`;
+        tx -= dx * 0.36;
+        ty -= dy * 0.36;
       }
-      if (readoutRef.current) {
-        readoutRef.current.style.transform = `translate(${curX + 14}px, ${curY + 14}px)`;
-        readoutRef.current.textContent = `X:${pad(curX)} Y:${pad(curY)}`;
-      }
-      raf = requestAnimationFrame(loop);
+      if (node.hidden) { x = tx; y = ty; node.hidden = false; }
+      node.dataset.mode = target?.dataset.pointer || (target ? 'link' : 'point');
+      if (!frame) frame = requestAnimationFrame(draw);
     };
-
-    const onVisibility = () => {
-      if (document.hidden) {
-        cancelAnimationFrame(raf);
-        raf = 0;
-      } else if (!raf) {
-        raf = requestAnimationFrame(loop);
-      }
-    };
-    document.addEventListener('visibilitychange', onVisibility);
-    if (!document.hidden) raf = requestAnimationFrame(loop);
-
+    window.addEventListener('pointermove', move, { passive: true });
+    document.documentElement.addEventListener('pointerleave', hide);
+    window.addEventListener('blur', hide);
+    window.addEventListener('scroll', hide, { passive: true });
+    media.addEventListener('change', hide);
     return () => {
-      document.documentElement.classList.remove('custom-cursor');
-      cancelAnimationFrame(raf);
-      document.removeEventListener('visibilitychange', onVisibility);
-      window.removeEventListener('mousemove', onMove);
-      window.removeEventListener('mouseover', onOver);
+      hide();
+      window.removeEventListener('pointermove', move);
+      document.documentElement.removeEventListener('pointerleave', hide);
+      window.removeEventListener('blur', hide);
+      window.removeEventListener('scroll', hide);
+      media.removeEventListener('change', hide);
     };
-  }, []);
-
-  return (
-    <div
-      ref={rootRef}
-      aria-hidden
-      className="pointer-events-none fixed inset-0 z-[9999] hidden [@media(pointer:fine)]:block motion-reduce:hidden"
-    >
-      <div ref={vRef} className="absolute left-0 top-0 h-full w-px bg-line-soft" />
-      <div ref={hRef} className="absolute left-0 top-0 h-px w-full bg-line-soft" />
-      <div
-        ref={boxRef}
-        className="absolute left-0 top-0 h-[7px] w-[7px] border border-paper"
-      />
-      <div
-        ref={readoutRef}
-        className="absolute left-0 top-0 font-mono text-[10px] tracking-wider text-dim"
-      />
-    </div>
-  );
+  }, [path]);
+  return <div className="follower" ref={ring} hidden aria-hidden />;
 }

@@ -1,32 +1,36 @@
 <!doctype html>
-<html>
+<html lang="zh-CN">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="robots" content="noindex" />
     <title>内容管理 | UlinWang</title>
+    <link href="/admin/config.yml" type="text/yaml" rel="cms-config-url" />
     <style>
-      .dash-link {
-        position: fixed;
-        right: 16px;
-        bottom: 16px;
-        z-index: 9999;
-        font-family: monospace;
-        font-size: 12px;
-        letter-spacing: 0.15em;
-        text-decoration: none;
-        color: #fff;
-        background: #b450b0;
-        border: 1px solid #b450b0;
-        padding: 8px 14px;
-      }
-      .dash-link:hover {
-        opacity: 0.85;
-      }
+      body { background: #f9f7f1; margin: 0; font: 15px system-ui,sans-serif; color: #231f21; }
+      #loading { margin: 18vh auto; max-width: 500px; padding: 28px; text-align: center; line-height: 2; }
+      .dash-link { position: fixed; bottom: 14px; left: 16px; z-index: 9999; color: white; background: #6a005f; border-radius: 24px; padding: 9px 14px; font: 13px system-ui,sans-serif; text-decoration: none; }
     </style>
-    <script src="https://unpkg.com/decap-cms@^3.0.0/dist/decap-cms.js"></script>
   </head>
   <body>
-    <a class="dash-link" href="/admin/dashboard">数据看板 / DASHBOARD →</a>
+    <div id="loading">正在打开内容管理后台…</div>
+    <a class="dash-link" href="/admin/dashboard">数据看板 ↗</a>
+    <script>
+      window.CMS_MANUAL_INIT = true;
+      function loadCMS(source, fallback) {
+        const script = document.createElement('script');
+        script.src = source;
+        script.onload = () => {
+          document.getElementById('loading').remove();
+          window.CMS.init();
+        };
+        script.onerror = () => {
+          if (fallback) return loadCMS(fallback);
+          document.getElementById('loading').textContent = '编辑器资源加载失败，请检查网络后刷新页面。';
+        };
+        document.body.appendChild(script);
+      }
+      loadCMS('https://cdn.jsdelivr.net/npm/decap-cms@3.19.0/dist/decap-cms.js', 'https://unpkg.com/decap-cms@3.19.0/dist/decap-cms.js');
+    </script>
   </body>
 </html>

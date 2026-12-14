@@ -1,14 +1,11 @@
-import type { Metadata } from 'next';
-import { getProjects } from '@/lib/content';
-import CanvasBoard from '@/components/CanvasBoard';
+import { getProjects, projectMeta } from '@/lib/content';
+import Bookshelf from '@/components/Bookshelf';
 
-export const metadata: Metadata = {
-  title: '作品集 — 王友林 UlinWang',
-  description: 'LLM 多智能体仿真、知识图谱、浏览器扩展与 AI 工具链等项目合集。',
+export const metadata = {
+  title: '作品集 — 王友林',
+  description: '翻阅王友林在 Kimi 参与的产品与增长项目，以及多智能体仿真、知识图谱、浏览器扩展等个人和研究作品。',
 };
 
 export default function ProjectsPage() {
-  const projects = getProjects().map(({ body: _body, ...meta }) => meta);
-
-  return <CanvasBoard projects={projects} />;
+  return <Bookshelf projects={getProjects().map(projectMeta)} />;
 }

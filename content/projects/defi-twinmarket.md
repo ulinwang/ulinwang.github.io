@@ -9,8 +9,25 @@ featured: true
 title_en: 'DeFi-TwinMarket — Undergraduate Thesis'
 description_en: 'A TwinMarket (NeurIPS 2025) fork for DeFi: synthetic indices across 10 DeFi sectors, AMM constant-product matching, DeFiLlama/Dune data calibration, ablation and rumor-shock experiments, stylized-facts tests.'
 order: 2
-x: 600
-y: 60
+spine: DeFi-TwinMarket
+spine_en: DeFi-TwinMarket
+cover_tone: linen
+related: poly
+tags_en: [Multi-agent systems, DeFi, Research]
+body_en: |
+  ## Research question
+
+  My undergraduate thesis adapted TwinMarket, a multi-agent market simulation framework published at NeurIPS 2025, to decentralized finance.
+
+  ## Method
+
+  - Constructed synthetic indices for ten DeFi sectors.
+  - Replaced the order book with a constant-product automated market maker.
+  - Calibrated parameters using DeFiLlama and Dune on-chain data.
+  - Designed ablation and rumor-shock experiments to study market microstructure.
+  - Tested simulated markets for stylized facts.
+
+  Poly is the product developed from this research.
 ---
 
 ## 研究概述

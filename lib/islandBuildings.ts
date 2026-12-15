@@ -30,10 +30,20 @@ function doorway(m: Model, x: number, y: number, z: number, frame: number, door:
 
 function awning(m: Model, y: number, z: number, width: number, color: number) {
   const segment = width/11;
+  const fabric=new T.Shape();
+  fabric.moveTo(-.044,.166);
+  fabric.quadraticCurveTo(.124,-.046,.445,-.062);
+  fabric.lineTo(.445,-.122);
+  fabric.quadraticCurveTo(.107,-.104,-.044,.099);
+  fabric.closePath();
   for (let i=-5; i<=5; i++) {
     const c = i%2 ? color : cream;
-    m.soft([segment+.008,.1,.53],[i*segment,y,z+.2],c,.032,[.43,0,0]);
-    m.oval([segment*.51,.125,.054],[i*segment,y-.112,z+.432],c,2);
+    m.add(new T.ExtrudeGeometry(fabric,{depth:segment-.012,curveSegments:7,bevelThickness:.006,bevelSize:.007,bevelSegments:1}),c,[(i+.5)*segment-.006,y,z],[0,-Math.PI/2,0]);
+    m.oval([segment*.505,.119,.037],[i*segment,y-.122,z+.421],c,2);
+  }
+  for (const side of [-1,1]) {
+    const x=side*(width/2-.04);
+    m.bar([x,y-.32,z],[x,y-.137,z+.386],.019,brass,7);
   }
 }
 
@@ -74,6 +84,28 @@ function backWindows(m: Model, z: number, y: number, frame: number) {
   }
 }
 
+function bookCover(m: Model, side: number, pitch: number) {
+  const tilt: XYZ=[0,0,-side*pitch];
+  const c=Math.cos(pitch), s=Math.sin(pitch);
+  const at=(u: number,v: number,h=.075): XYZ=>[side*(.838+u*c+h*s),2.756-u*s+h*c,v];
+  m.soft([2.424,.14,2.39],at(0,0,0),teal,.066,tilt);
+  m.soft([.056,.03,2.32],at(-.95,0),pine,.015,tilt);
+  const gilt=0xffcd6a;
+  for (const end of [-1,1]) {
+    m.box([1.821,.012,.018],at(.119,end*1.014),gilt,tilt);
+    m.box([.018,.012,2.04],at(.12+end*.91,0),gilt,tilt);
+    m.curve([at(.812,end*1.014),at(.87,end*.874),at(1.03,end*.798)],.01,gilt,7,5);
+    m.oval([.041,.02,.041],at(.947,end*.934),brass,1,tilt);
+    m.box([.205,.036,.155],at(1.079,end*1.084),brass,tilt);
+  }
+  const line=(points: XYZ[])=>{ for (let j=1;j<points.length;j++) m.bar(points[j-1],points[j],.014,gilt,6); };
+  for (const [u,v,r] of [[.12,.325,.29],[.17,.027,.235]]) {
+    line([at(u+r,v+r*.49),at(u-r,v),at(u+r,v-r*.49),at(u+r,v+r*.49)]);
+    line([at(u+r,v),at(u+r+.106,v)]);
+  }
+  m.oval([.069,.021,.069],at(-.112,.096),0xa4edcd,2,tilt);
+}
+
 function library(m: Model) {
   m.soft([2.95,.18,2.35],[0,.09,.092],oak,.083);
   m.soft([2.86,.087,2.32],[0,.19,.093],0xffcb89,.04);
@@ -97,19 +129,22 @@ function library(m: Model) {
       m.soft([.16,.34,.206],[side*1.61,1.914,f*.932],brass,.026,tilt);
       m.oval([.038,.036,.04],[side*1.708,2.009,f*.937],amber,1);
     }
-    m.soft([2.424,.14,2.39],[side*.838,2.756,0],teal,.066,tilt);
-    for (let j=-3;j<=3;j++) m.soft([2.36,.043,.062],[side*.902,2.804,j*.31],0x3bad96,.021,tilt);
+    bookCover(m,side,pitch);
     m.bar([side*1.624,1.831,-1.129],[side*1.624,1.831,1.129],.053,pine,12);
     m.curve([[side*1.585,1.824,-.794],[side*1.352,1.659,-.794],[side*1.31,1.386,-.794],[side*1.31,.354,-.794],[side*1.44,.254,-.794]],.039,brass,15);
     const x = side*.831;
     m.soft([.65,.904,.102],[x,.865,.946],cocoa,.042);
     for (let j=0;j<3;j++) {
       m.soft([.685,.043,.225],[x,.456+j*.28,1.008],oak,.02);
+      let left=x-.293;
       for (let k=0;k<6;k++) {
-        const h = .171+.07*Math.sin(k*3.99+j)**2;
-        const spine = x+(k-2.5)*.093;
-        m.box([.081,h,.123],[spine,.48+j*.28+h/2,1.036],[0x78d4b1,coral,amber,cream,blue,0xf89a6e][(j*2+k)%6]);
-        if (k%2) m.box([.075,.015,.012],[spine,.52+j*.28,1.098],cream);
+        const n=(k+2*j+side+1)%6, w=[.068,.103,.077,.094,.111,.079][n];
+        const h=.157+.072*Math.sin(n*3.99+j)**2, z=1.04+.008*Math.cos(n*3);
+        const spine=left+w/2, bottom=.48+j*.28;
+        m.box([w,h,.118],[spine,bottom+h/2,z],[0x78d4b1,coral,amber,cream,blue,0xf89a6e][n]);
+        m.box([w*.81,.006,.09],[spine,bottom+h,z],cream);
+        if (n%3!==2) for (const dy of [.034,h-.036]) m.box([w*.88,.009,.009],[spine,bottom+dy,z+.061],n===3?brass:cream);
+        left+=w+.009;
       }
     }
     planter(m,side*1.244,.227,1.065);
@@ -118,6 +153,7 @@ function library(m: Model) {
     m.drum(.056,.103,.091,[side*1.194,1.463,1.255],pine,18);
   }
   m.bar([0,3.526,-1.201],[0,3.526,1.201],.126,pine,24);
+  for (const end of [-1,1]) m.bar([0,3.526,end*.732],[0,3.526,end*.822],.133,brass,20);
   m.oval([.128,.128,.069],[0,3.526,1.212],amber,3);
   m.soft([.409,.982,.409],[.954,2.874,-.492],0xd6754b,.062);
   m.soft([.485,.159,.481],[.954,3.348,-.492],0xffac6b,.049);

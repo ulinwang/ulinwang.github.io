@@ -104,7 +104,7 @@ export function mountExhibit(host: HTMLElement, dark: boolean) {
     x = reduced.matches ? 0 : damp(x,tx,4.4,dt);
     y = reduced.matches ? 0 : damp(y,ty,4.4,dt);
     glow = reduced.matches ? hover : damp(glow,hover,6,dt);
-    view.yaw = -library.angle-.49-.15*Math.sin(time*.55)-x*.24;
+    view.yaw = -library.angle-.53-.115*Math.sin(time*.48)-x*.27;
     view.pitch = .297+.016*Math.cos(time*.76)+y*.066;
     view.distance = 14.26-(reduced.matches ? 0 : glow*.36);
     view.y = 1.79+.045*Math.sin(time*1.27);

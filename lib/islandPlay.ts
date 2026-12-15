@@ -1,6 +1,6 @@
 import * as T from 'three';
-import { bridge, bridgeY, isBlossom, riverX, trees, type Point } from './island';
-import { actionFor, type Activity, type Gesture } from './islandActivities';
+import { beacon, bridge, bridgeY, isBlossom, islet, riverX, trees, type Point } from './island';
+import { actionFor, beaconView, type Activity, type Gesture } from './islandActivities';
 import { makeGull, makeDuckFeeding } from './islandFriends';
 import { Model } from './islandShapes';
 import type { makeIsland } from './islandModel';
@@ -152,7 +152,7 @@ export function makePlay(scene: T.Scene, model: Island, audio: Audio, dark: bool
     get focus() { return focus; },
     get busy() { return active>0 || instrument.busy; },
     release() { gesture=focus=undefined; },
-    reset() { gesture=focus=undefined; grove.stop(); instrument.stop(); },
+    reset() { gesture=focus=undefined; grove.stop(); instrument.stop(); model.coast.reset(); },
     begin(target: Activity, p: Point, yaw: number, reduced: boolean) {
       if (gesture && gesture.age<.43) return false;
       if (target.kind==='duck' && duck.eating) return false;
@@ -170,6 +170,10 @@ export function makePlay(scene: T.Scene, model: Island, audio: Audio, dark: bool
         const side=riverX(p.z)>p.x?1:-1;
         focus={facing:side*Math.PI/2,yaw:side*.9,pitch:.42};
         duck.feed(p,reduced);
+      } else if (target.kind==='beacon') {
+        focus=beaconView(p);
+        model.coast.light();
+        audio.beacon();
       } else if (target.kind==='bridge') {
         const angle=Math.round(yaw/Math.PI)*Math.PI;
         const view=angle+clamp(yaw-angle,-.34,.34);
@@ -196,6 +200,9 @@ export function makePlay(scene: T.Scene, model: Island, audio: Audio, dark: bool
       const bird=gull.bird.position, d=model.duckling.position;
       if (hit(player.x,player.y+.89,player.z,.42) || hit(player.x,player.y+.44,player.z,.28)) target={kind:'gull'};
       if (hit(bird.x,bird.y+.27,bird.z,.366)) target={kind:'gull'};
+      trunk.min.set(beacon.x-.86,islet.y,beacon.z-.86);
+      trunk.max.set(beacon.x+.86,beacon.height-.4,beacon.z+.86);
+      if (nearer(ray.intersectBox(trunk,point))) target={kind:'beacon'};
       if (!flying) {
         if (hit(d.x,d.y+.19,d.z,.414)) target={kind:'duck'};
         trees.forEach(([x,z,s],index)=>{
@@ -211,13 +218,15 @@ export function makePlay(scene: T.Scene, model: Island, audio: Audio, dark: bool
     },
     animate(time: number, dt: number, player: T.Vector3, camera: T.PerspectiveCamera, yaw: number, flight: number, grounded: boolean, reduced: boolean, opening: boolean) {
       group.visible=!opening;
+      model.coast.animate(dt,camera,reduced);
       duck.animate(time,dt,camera,reduced);
       if (opening) return;
       active=Math.max(0,active-dt);
       if (gesture) {
         gesture.age+=dt;
         if (gesture.age>.84) focus=undefined;
-        if (gesture.age>(gesture.action==='tune'?2.15:1.62) && !(gesture.action==='feed' && duck.eating)) gesture=undefined;
+        const duration=gesture.action==='beacon'?5.6:gesture.action==='tune'?2.15:1.62;
+        if (gesture.age>duration && !(gesture.action==='feed' && duck.eating)) gesture=undefined;
       }
       gull.animate(time,dt,player,yaw,flight,reduced,camera);
       grove.animate(dt,reduced);

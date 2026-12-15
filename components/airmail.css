@@ -5,6 +5,11 @@
 .map-seal::after { content: ''; position: absolute; inset: -6px; }
 .map-seal:is(:hover,:focus-visible) { transform: translate(-50%,-50%) rotate(0) scale(1.18); }
 .world-minimap .map-seal { width: 10px; height: 9px; border-radius: 3px; border-width: 1.5px; pointer-events: none; }
+@container (max-width: 420px) {
+  .atlas-content .map-seal { width: 21px; height: 18px; border-width: 1px; border-radius: 5px; }
+  .atlas-content .map-seal svg { width: 15px; height: 15px; }
+  .atlas-content .map-seal::after { inset: -3px; }
+}
 .atlas-mail-hint { display: flex; align-items: center; gap: 7px; margin-top: 4px; }
 .atlas-mail-hint svg { width: 16px; height: 16px; }
 .air-tools, .world .air-launch { position: absolute; bottom: var(--bottom); display: flex; align-items: center; color: var(--ink); z-index: 2; }
@@ -100,7 +105,7 @@
   .air-error { bottom: 25%; width: max-content; max-width: 77vw; }
 }
 @media (max-width: 800px), (max-height:520px) {
-  .air-tools { top: calc(var(--top) + 44px); }
+  .air-tools { top: calc(var(--top) + 50px); }
   .air-tools button { min-width: 36px; height: 34px; }
   .air-tools button:has(b) { padding-inline: 8px; }
   .air-tools svg { width: 18px; height: 18px; }
@@ -122,7 +127,6 @@
   .postcard-sheet footer :is(a,button) { padding: 12px 16px; font-size: 13px; }
 }
 @media (max-width:365px) {
-  .air-tools { top: calc(var(--top) + 87px); }
   .air-notice { bottom: calc(var(--bottom) + 113px); }
   .air-notice:has(.air-reprise) { bottom: calc(var(--bottom) + 95px); }
   .air-notice .air-reprise { padding-block: 7px; font-size: 12px; }

@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { aura, Model, type XYZ } from './islandShapes';
 import type { Letter } from './islandLetters';
-import { bridge } from './island';
+import { bridge, islet, onPier } from './island';
 import { terrainY } from './islandTravel';
 import { paperBoat } from './islandSea';
 import type { islandAudio } from './islandAudio';
@@ -166,7 +166,7 @@ export function makeMail(scene: T.Scene, letters: Letter[], found: string[], dar
       if (!lift) {
         steps+=moved;
         if (steps>.433 || land) {
-          const wood=Math.abs(player.z)<bridge.width && Math.abs(player.x)<=bridge.length;
+          const wood=onPier(player.x,player.z) || (Math.abs(player.z)<bridge.width && Math.abs(player.x)<=bridge.length);
           audio.step(wood,land);
           if (!reduced) bits.scatter(player,land?15:moved>dt*3?5:2,wood?0xffdfa7:0xffefbf,true);
           steps=0;
@@ -187,9 +187,12 @@ export function makeMail(scene: T.Scene, letters: Letter[], found: string[], dar
         spot.age+=dt;
         wheel.visible=stalk.visible=boat.visible=spot.opened;
         if (spot.opened) {
-          const a=1.571*i+.18+time*.047, r=14.52+.34*Math.sin(3*a);
+          const a=i*Math.PI/2+.18+time*.047;
+          const excursion=(islet.x+islet.radius+1.25-14.52)*Math.exp(9*(Math.cos(a)-1));
+          const r=14.52+.34*Math.sin(3*a)+excursion;
+          const slope=1.02*Math.cos(3*a)-excursion*9*Math.sin(a);
           boat.position.set(Math.cos(a)*r,-.228+.009*Math.sin(t),Math.sin(a)*r);
-          boat.rotation.set(0,Math.PI-a,.032*Math.sin(t),'YXZ');
+          boat.rotation.set(0,Math.PI-a+Math.atan2(slope,r),.032*Math.sin(t),'YXZ');
           boat.scale.setScalar(smoothstep(spot.age,0,1));
           wheel.rotation.set(0,Math.atan2(camera.position.x-wheel.position.x,camera.position.z-wheel.position.z),time*(1.15+Math.max(0,2.4-d)*2.62),'YXZ');
           wheel.scale.setScalar(smoothstep(spot.age,.06,.53));

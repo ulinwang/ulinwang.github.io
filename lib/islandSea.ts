@@ -13,7 +13,7 @@ export function skerries(dark: boolean) {
       const b=j*2.225+i;
       m.oval([.5,.36+.19*Math.sin(i+j),.36],[x+w*1.22*Math.cos(b),-.14,z+w*Math.sin(b)],[0x566f68,0xb6b8a0],1,[.1,b,.16]);
     }
-    if (i===0 || i===5) {
+    if (i===5) {
       m.drum(.57,.65,.36,[x,.397,z],0x34525a,18);
       for (let j=0;j<4;j++) m.drum(.51-j*.049,.559-j*.049,.654,[x,.87+j*.65,z],j%2?milk:red,16);
       m.drum(.59,.53,.135,[x,3.208,z],0x294255,24);

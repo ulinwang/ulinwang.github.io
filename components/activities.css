@@ -2,7 +2,7 @@
 .follower[data-site='play'] .trail-paw { display: block; }
 .follower[data-site='play'] .trail-visit { color: #ffdf85; }
 .world [data-action] { --tint: #97f0cb; }
-.world [data-action='feed'] { --tint: #ffda7a; }
+.world [data-action='feed'], .world [data-action='beacon'] { --tint: #ffda7a; }
 .world [data-action='tune'] { --tint: #a8dbff; }
 .world [data-action='fruit'] { --tint: #ffba78; }
 .world [data-action='petals'] { --tint: #ffbfc9; }

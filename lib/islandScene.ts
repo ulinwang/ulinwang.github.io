@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { sites, spawn, type Point, type SiteId } from './island';
+import { lookout, pier, sites, spawn, type Point, type SiteId } from './island';
 import { makeIsland } from './islandModel';
 import { placeLabel, type Box } from './islandLabels';
 import { paintGround } from './islandGround';
@@ -13,7 +13,7 @@ import { makeFlight, inFlightRange, mailRoute } from './islandFlight';
 import { makeMail } from './islandMail';
 import { islandAudio } from './islandAudio';
 import { makePlay } from './islandPlay';
-import { actionFor, approach, nearbyActivity, type Action, type Activity } from './islandActivities';
+import { actionFor, approach, beaconView, nearbyActivity, type Action, type Activity } from './islandActivities';
 import type { Letter } from './islandLetters';
 
 type Events = {
@@ -30,6 +30,7 @@ type Events = {
 };
 const { clamp, damp } = T.MathUtils;
 const cameraKey = 'island-walk-v1';
+const lookoutPitch=beaconView(lookout).pitch;
 const controls = new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight']);
 const rotateTo = (current: number, angle: number, speed: number, dt: number) =>
   current + Math.atan2(Math.sin(angle-current), Math.cos(angle-current)) * (1 - Math.exp(-speed*dt));
@@ -39,7 +40,7 @@ function restore() {
     const view = JSON.parse(sessionStorage.getItem(cameraKey) || 'null');
     const flying=view?.flying===true;
     if (view && Object.keys(spawn).every(k => Number.isFinite(view[k])) && (flying ? inFlightRange(view) : standable(view.x, view.z))) {
-      return { x: view.x, z: view.z, yaw: view.yaw, pitch: clamp(view.pitch,-.19,.91), distance: clamp(view.distance,1.8,5.1), flying, following:view.following===true, facing:Number.isFinite(view.facing)?Number(view.facing):view.yaw+Math.PI };
+      return { x: view.x, z: view.z, yaw: view.yaw, pitch: clamp(view.pitch,-.19,.91), distance: clamp(view.distance,1.8,5.1), flying, watching:view.watching===true && !flying && nearbyActivity(view,false).kind==='beacon', following:view.following===true, facing:Number.isFinite(view.facing)?Number(view.facing):view.yaw+Math.PI };
     }
   } catch {}
   return null;
@@ -90,6 +91,7 @@ export function mountIsland(canvas: HTMLCanvasElement, dark: boolean, events: Ev
   const resolution = compact ? 1024 : 2048;
   model.key.shadow.mapSize.set(resolution,resolution);
   const environment = makeEnvironment(scene,dark);
+  environment.lake.material.uniforms.signal.value=model.coast.signal;
   const traveler = makeTraveler(scene,dark);
   const camera = new T.PerspectiveCamera(58,1,.037,125);
   camera.rotation.order = 'YXZ';
@@ -122,6 +124,7 @@ export function mountIsland(canvas: HTMLCanvasElement, dark: boolean, events: Ev
   let width = 1, height = 1, frame = 0, elapsed = 0, previous = 0, fov = 60;
   let paused = false, disposed = false;
   let distance = pose.distance, facing = last?.facing ?? pose.yaw+Math.PI;
+  let watching=!!last?.watching, framing=Number(watching);
   let landingYaw: number | null=null;
   let airborne = false, footY = terrainY(pose.x,pose.z), verticalSpeed = 0, impact = 0;
   let hovered: SiteId | null = null, nearby: SiteId | null = null;
@@ -146,6 +149,7 @@ export function mountIsland(canvas: HTMLCanvasElement, dark: boolean, events: Ev
   }
   function stopWalk() {
     pending=null;
+    watching=false;
     play.release();
     if (!route.length && !tour) return;
     if (tour) { tour=null; flight.trace(0,0,0); }
@@ -168,7 +172,8 @@ export function mountIsland(canvas: HTMLCanvasElement, dark: boolean, events: Ev
     return true;
   }
   function interact(target=nearbyActivity(pose,flight.flying)) {
-    if (opening || disposed || (flight.flying && target.kind!=='gull')) return false;
+    if (opening || disposed) return false;
+    if (flight.flying && target.kind!=='gull') return target.kind==='beacon' && walkTo(lookout);
     if (airborne || flight.moving) {
       stopWalk();
       pending=()=>interact(target);
@@ -221,7 +226,11 @@ export function mountIsland(canvas: HTMLCanvasElement, dark: boolean, events: Ev
     delete world.dataset.airborne;
     verticalSpeed=impact=0;
     if (flight.flying) audio.launch();
-    else landingYaw=landingView(flight.landing,pose.yaw,pose.distance);
+    else {
+      watching=Math.hypot(flight.landing.x-lookout.x,flight.landing.z-lookout.z)<.62;
+      const yaw=watching ? beaconView(flight.landing).yaw : pose.yaw;
+      landingYaw=landingView(flight.landing,yaw,pose.distance);
+    }
     events.flying(flight.flying);
     schedule();
   }
@@ -360,17 +369,24 @@ export function mountIsland(canvas: HTMLCanvasElement, dark: boolean, events: Ev
     if (!intro) entering = false;
     const yaw = pose.yaw - .16*intro;
     const air = flight.level;
-    const pitch = T.MathUtils.lerp(pose.pitch+.24*intro,clamp(.785+pose.pitch*.78,.49,1.36),air)+.116*clamp((1-camera.aspect)*2,0,1);
+    if (play.gesture?.action==='beacon') watching=true;
+    const crossing=route.at(-1)===lookout && !flight.flying && !reduced.matches;
+    const wide=watching ? 1-air : crossing ? T.MathUtils.smoothstep(pose.x,pier.start-1,pier.end)*.75 : 0;
+    framing=reduced.matches || !dt ? wide : damp(framing,wide,3.6,dt);
+    const tilt=T.MathUtils.lerp(pose.pitch+.24*intro,clamp(.785+pose.pitch*.78,.49,1.36),air)+.116*clamp((1-camera.aspect)*2,0,1);
+    const pitch=T.MathUtils.lerp(tilt,lookoutPitch,framing);
     const ground = terrainY(pose.x,pose.z);
     const lift = air ? flight.height : updateJump(dt,ground);
     const backX = -Math.sin(yaw), backZ = Math.cos(yaw);
-    const desired = T.MathUtils.lerp(followDistance(pose,backX,backZ,pose.distance+1.14*intro),pose.distance*1.96+1.52,T.MathUtils.smoothstep(air,.07,.94));
+    const retreat=T.MathUtils.lerp(pose.distance+1.14*intro,6.04,framing);
+    const desired = T.MathUtils.lerp(followDistance(pose,backX,backZ,retreat),pose.distance*1.96+1.52,T.MathUtils.smoothstep(air,.07,.94));
     distance = !dt || reduced.matches || desired < distance ? desired : damp(distance,desired,7,dt);
     const tight=(1-air)*(1-T.MathUtils.smoothstep(distance,.08,1.92));
-    const eye = ground+.945+(air ? lift+air*.23 : reduced.matches ? 0 : lift*.22);
+    const eye = ground+.945+1.1*framing+(air ? lift+air*.23 : reduced.matches ? 0 : lift*.22);
     const reach=distance*Math.cos(pitch)-air*.49;
     const rise=distance*Math.sin(pitch)+tight*2.35;
-    const x = pose.x + backX*reach, z = pose.z + backZ*reach;
+    const side=.74*framing;
+    const x = pose.x + backX*reach + backZ*side, z = pose.z + backZ*reach - backX*side;
     camera.position.set(x,Math.max(terrainY(x,z)+.38,eye+rise),z);
     camera.rotation.set(tight ? -Math.atan2(rise,Math.max(.01,reach)) : -pitch,-yaw,0,'YXZ');
     camera.updateMatrixWorld();
@@ -502,6 +518,8 @@ export function mountIsland(canvas: HTMLCanvasElement, dark: boolean, events: Ev
     return play.pick(ray.ray,traveler.group.position,limit,flight.flying) ?? (building?.object.name as SiteId | undefined) ?? null;
   }
   function zoom(factor: number) {
+    watching=false;
+    if (play.gesture?.action==='beacon') play.release();
     entering = false;
     pose.distance = clamp(pose.distance*factor,1.8,5.1);
     schedule();
@@ -593,6 +611,7 @@ export function mountIsland(canvas: HTMLCanvasElement, dark: boolean, events: Ev
     delete world.dataset.airborne;
     verticalSpeed = impact = 0;
     Object.assign(pose,startingView());
+    framing=0;
     distance = pose.distance;
     facing = pose.yaw+Math.PI;
     schedule();
@@ -688,7 +707,7 @@ export function mountIsland(canvas: HTMLCanvasElement, dark: boolean, events: Ev
     dispose() {
       disposed = true;
       delete world.dataset.airborne;
-      try { sessionStorage.setItem(cameraKey,JSON.stringify({...pose,facing,following:play.following,flying:flight.flying || flight.moving})); } catch {}
+      try { sessionStorage.setItem(cameraKey,JSON.stringify({...pose,facing,watching,following:play.following,flying:flight.flying || flight.moving})); } catch {}
       cancelAnimationFrame(frame);
       observer.disconnect();
       overlays.disconnect();

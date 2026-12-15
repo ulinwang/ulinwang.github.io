@@ -66,6 +66,7 @@ export function startOpening(exhibit: Exhibit, scene: T.Scene, model: ReturnType
       building.scale.setScalar(sites[i].scale*progress);
     });
     for (const lamp of lamps) lamp.scale.setScalar(Math.max(.001,smoothstep(arrival(lamp),.45,3.2)));
+    model.coast.reveal(smoothstep(reach,15.8,20),smoothstep(reach,19.8,25));
     duckling.scale.copy(duckScale).multiplyScalar(smoothstep(time,1,1.58));
     player.scale.setScalar(smoothstep(time,1.33,1.96));
     glow.visible = time>1.96;

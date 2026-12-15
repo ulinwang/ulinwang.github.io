@@ -60,6 +60,12 @@ export function islandAudio() {
       if (land) note(180,59,.24,.15);
     },
     jump() { note(316,721,.21,.079); },
+    beacon() {
+      for (const [hz,delay] of [[392,.16],[587,.64],[784,1.18]]) {
+        note(hz,hz*.998,1.64,.083,delay);
+        note(hz*2.01,hz*2,.65,.023,delay);
+      }
+    },
     launch() { note(294,880,.68,.084); note(587,1174,.53,.054,.14); },
     wind(speed: number, lift: number) {
       if (!enabled || !ctx || !wind || !air) return;

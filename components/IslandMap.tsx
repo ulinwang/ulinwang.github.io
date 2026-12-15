@@ -1,5 +1,6 @@
 import Link from 'next/link';
-import { bridge, isBlossom, paths, radius, riverWidth, riverX, sites, trees, type IslandCopy, type Point, type SiteId } from '@/lib/island';
+import type { CSSProperties } from 'react';
+import { beacon, bridge, isBlossom, islet, lookout, mapCenter, mapRadius, paths, pier, radius, riverWidth, riverX, sites, trees, type IslandCopy, type Point, type SiteId } from '@/lib/island';
 import { useUiPrefs } from './UiPrefs';
 import type { Letter } from '@/lib/islandLetters';
 
@@ -19,7 +20,9 @@ const bank = (side: number) => Array.from({length:101},(_,i) => {
   return `${(riverX(z)+side*riverWidth(z)).toFixed(4)},${z.toFixed(4)}`;
 }).join(' ');
 const river = bank(1)+' '+bank(-1);
-const position = (v: number) => `${(v/26+.5)*100}%`;
+const span=2*mapRadius;
+const position = (point: Point) => ({ left:`${((point.x-mapCenter)/span+.5)*100}%`, top:`${(point.z/span+.5)*100}%` });
+const coordinates = { '--map-span':span, '--map-center':mapCenter } as CSSProperties;
 
 export type MapProps = {
   labels: IslandCopy;
@@ -29,15 +32,20 @@ export type MapProps = {
   letters: Letter[];
   expand?: () => void;
   walk?: (p: Point) => void;
+  light?: () => void;
 };
 
-export default function IslandMap({ labels, active, select, route, letters, expand, walk }: MapProps) {
+export default function IslandMap({ labels, active, select, route, letters, expand, walk, light }: MapProps) {
   const { lang } = useUiPrefs();
   const compact = !!expand;
   const goal = route[route.length-1];
-  return <div className="island-map" data-compact={compact}>
-    <svg className="map-paper" viewBox="-13 -13 26 26" aria-hidden>
-      <circle r="13" fill="var(--map-water)" />
+  const beaconLabel=lang==='zh' ? (light?'去点亮灯塔':'飞往灯塔') : (light?'Go light the beacon':'Fly to the lighthouse');
+  return <div className="island-map" data-compact={compact} style={coordinates}>
+    <svg className="map-paper" viewBox={`${mapCenter-mapRadius} ${-mapRadius} ${span} ${span}`} aria-hidden>
+      <circle cx={mapCenter} r={mapRadius} fill="var(--map-water)" />
+      {!compact && <g fill="none" stroke="var(--map-road)" strokeLinecap="round" strokeWidth=".085" opacity=".55">
+        {[[11,-11],[14,-7],[-2,-14],[2,14.5],[10,11],[16,6.5],[-6,12]].map(([x,z])=><path key={x} transform={`translate(${x} ${z})`} d="M-1 0q.5.35 1 0 .5.35 1 0m-1.5.45q.5.35 1 0"/>)}
+      </g>}
       {[12.32,12.62].map(r => <circle key={r} r={r} fill="none" stroke="var(--map-land)" strokeWidth=".05"/>)}
       <circle r={radius} fill="var(--map-land)" stroke="var(--map-edge)" strokeWidth=".13" />
       <circle r="10.95" fill="none" stroke="var(--map-edge)" strokeWidth=".06" strokeDasharray=".18 .23" />
@@ -48,6 +56,21 @@ export default function IslandMap({ labels, active, select, route, letters, expa
         return <path key={i} d={`M${(x-.32).toFixed(4)} ${z.toFixed(4)}h${(.4+.36*Math.sin(i)**2).toFixed(4)}`} stroke="var(--map-road)" opacity=".46" strokeWidth=".064" strokeLinecap="round"/>;
       })}
       {paths.map((path,i) => <polyline key={i} points={path.map(p => p.join(',')).join(' ')} fill="none" stroke="var(--map-road)" strokeWidth=".93" strokeLinecap="round" strokeLinejoin="round"/>)}
+      <g transform={`translate(${islet.x} ${islet.z})`}>
+        <circle r={islet.radius+.48} fill="none" stroke="var(--map-land)" strokeWidth=".07"/>
+        <circle r={islet.radius} fill="var(--map-land)" stroke="var(--map-edge)" strokeWidth=".18"/>
+        <path d="M-2.6.5 Q-1 1.2.6 0" fill="none" stroke="var(--map-road)" strokeWidth=".86"/>
+      </g>
+      <rect x={pier.start} y={pier.z-pier.width} width={pier.end-pier.start} height={pier.width*2} rx=".12" fill="var(--map-bridge)" stroke="var(--map-rail)" strokeWidth=".13"/>
+      {Array.from({length:6},(_,i)=><path key={i} d={`M${pier.start+(i+1)*(pier.end-pier.start)/7} ${pier.z-pier.width}v${pier.width*2}`} stroke="var(--map-rail)" strokeWidth=".064"/>)}
+      <g transform={`translate(${beacon.x} ${beacon.z}) scale(${compact?1.31:1})`} stroke="#304758" strokeWidth=".125" strokeLinejoin="round">
+        <ellipse cy="1.62" rx="1.49" ry=".39" fill="var(--map-edge)" stroke="none"/>
+        <path d="M-1 1.52h2L.65-.87h-1.3Z" fill="#fff6da"/>
+        <path d="M-.88.68H.88L.77-.08H-.77Z" fill="#ed6951" stroke="none"/>
+        <path d="M-1-.79h2m-1.54-.03v-.96H.54v.96" fill="#ffcf68"/>
+        <path d="M-.8-1.78 0-2.4l.8.62Z" fill="#ed6951"/>
+        <path d="M-.25 1.52v-.45a.25.25 0 0 1 .5 0v.45" fill="#304758"/>
+      </g>
       <rect x={-bridge.length} y={-bridge.width} width={bridge.length*2} height={bridge.width*2} rx=".18" fill="var(--map-bridge)" stroke="var(--map-rail)" strokeWidth=".13" />
       {Array.from({length:9},(_,i) => <path key={i} d={`M${bridge.length*(i-4)/5} -.87v1.74`} stroke="var(--map-rail)" strokeWidth=".055"/>)}
       {trees.map(([x,z,s],i) => <g key={i} transform={`translate(${x} ${z}) scale(${s*.34})`} fill={isBlossom(i)?'var(--map-blossom)':'var(--map-pine)'}>
@@ -63,15 +86,18 @@ export default function IslandMap({ labels, active, select, route, letters, expa
     {expand ? <button type="button" className="map-expand" aria-label={lang==='zh'?'展开地图':'Expand map'} onClick={expand} aria-haspopup="dialog" /> :
       walk && <div className="map-walk" aria-hidden onClick={event => {
         const rect = event.currentTarget.getBoundingClientRect();
-        walk({ x:((event.clientX-rect.left)/rect.width-.5)*26, z:((event.clientY-rect.top)/rect.height-.5)*26 });
+        walk({ x:mapCenter+((event.clientX-rect.left)/rect.width-.5)*span, z:((event.clientY-rect.top)/rect.height-.5)*span });
       }}/>}
+    {!compact && walk && <button className="map-beacon" style={position(beacon)} aria-label={beaconLabel} title={beaconLabel} onClick={light ?? (()=>walk(lookout))}>
+      <span>{lang==='zh'?'灯塔':'Lighthouse'}</span>
+    </button>}
     {sites.map(site => <Link key={site.id} href={`/${site.id}`} className="location-pin" data-place={site.id} aria-label={labels[site.id]} title={labels[site.id]}
-      data-active={active===site.id} style={{ left: position(site.x), top: position(site.z) }}
+      data-active={active===site.id} style={position(site)}
       onFocus={() => select(site.id)} onBlur={() => select(null)} onMouseEnter={() => select(site.id)} onMouseLeave={() => select(null)}>
       <span><PlaceIcon id={site.id}/></span>{!compact && <strong>{labels[site.id]}</strong>}
     </Link>)}
     {letters.map(letter=>{
-      const style={left:position(letter.x),top:position(letter.z),background:letter.ink};
+      const style={...position(letter),background:letter.ink};
       const label=lang==='zh'?`去收信，${letter.zh}`:`Find mail, ${letter.en}`;
       return compact ? <span className="map-seal" style={style} key={letter.slug} aria-hidden/> :
         <button className="map-seal" key={letter.slug} style={style} aria-label={label} title={label} onClick={()=>walk?.(letter)}><PlaceIcon id="about"/></button>;

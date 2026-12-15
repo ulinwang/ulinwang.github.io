@@ -1,18 +1,18 @@
 import * as T from 'three';
-import { bridge, radius, spawn, type Point } from './island';
+import { bridge, mapCenter, mapRadius, spawn, type Point } from './island';
 import { standable, obstacles, terrainY } from './islandTravel';
 import { Model, type XYZ } from './islandShapes';
 import type { Letter } from './islandLetters';
 
 const { damp, clamp, smoothstep, lerp } = T.MathUtils;
-const range = radius + .4;
-export const inFlightRange = (p: Point) => Math.hypot(p.x,p.z)<=range+.001;
+const range = mapRadius-1;
+export const inFlightRange = (p: Point) => Math.hypot(p.x-mapCenter,p.z)<=range+.001;
 
 export function landingZone(p: Point) {
   const clear = (x: number, z: number) => standable(x,z) && (Math.abs(x)<bridge.length && Math.abs(z)<.48 ||
     obstacles.every(o => (x-o.x)**2+(z-o.z)**2 > (o.radius+(o.height>2?.52:.18))**2));
   if (clear(p.x,p.z)) return { x:p.x, z:p.z };
-  for (let r=.22;r<=6;r+=.22) {
+  for (let r=.22;r<=range;r+=.22) {
     for (let i=0;i<36;i++) {
       const a=i*Math.PI/18, x=p.x+r*Math.sin(a), z=p.z+r*Math.cos(a);
       if (clear(x,z)) return {x,z};
@@ -165,8 +165,8 @@ export function makeFlight(scene: T.Scene, traveler: T.Group, pose: typeof spawn
         velocity.set(0,0);
       } else {
         pose.x+=velocity.x*dt; pose.z+=velocity.y*dt;
-        const r=Math.hypot(pose.x,pose.z);
-        if (r>range) { pose.x*=range/r; pose.z*=range/r; }
+        const r=Math.hypot(pose.x-mapCenter,pose.z);
+        if (r>range) { pose.x=mapCenter+(pose.x-mapCenter)*range/r; pose.z*=range/r; }
       }
       state.speed=velocity.length();
       return Math.hypot(pose.x-oldX,pose.z-oldZ);

@@ -11,6 +11,17 @@ export type Island = { zh: IslandCopy; en: IslandCopy };
 export type Point = { x: number; z: number };
 
 export const radius = 12;
+export const islet = { x:17.65, z:0, radius:3.32, y:.28 };
+export const beacon = { x:islet.x+.56, z:islet.z-.42, radius:1.26, height:5.82 };
+export const pier = { start:11.04, end:15.02, z:.54, width:.96 };
+export const lookout = { x:pier.end+.62, z:pier.z+.45 };
+export const mapCenter = (islet.x+islet.radius-radius)/2;
+export const mapRadius = mapCenter+radius+1.65;
+export const onPier = (x: number, z: number) => x>=pier.start && x<=pier.end && Math.abs(z-pier.z)<=pier.width-.19;
+export function pierY(x: number) {
+  const t=Math.max(0,Math.min(1,(x-pier.start)/(pier.end-pier.start)));
+  return islet.y*t+.16*Math.sin(Math.PI*t);
+}
 export const river = { bend:.72, frequency:.46, width:1.39, variation:.15, ripples:1.12 };
 export const riverX = (z: number) => river.bend * Math.sin(z * river.frequency);
 export const riverWidth = (z: number) => river.width + river.variation * Math.cos(z * river.ripples);
@@ -24,7 +35,7 @@ export const paths = [
   [[-6.45,5.25],[-4.01,3.55],[-2.65,2.5]],
   [[5.5,5.35],[4.26,3.98],[3.48,3.54]],
   [[-3.06,0],[-5.14,.31],[-6.53,-.14],[-8.88,-.08]],
-  [[3.08,0],[5.25,.08],[7.11,1.08],[9.22,.54]],
+  [[3.08,0],[5.25,.08],[7.11,1.08],[9.22,.54],[pier.start+.2,pier.z]],
   [[-3.06,0],[3.08,0]],
 ] as const;
 

@@ -6,8 +6,8 @@
 .project-top button { display: flex; align-items: center; gap: .55em; }
 .project-top button::before { content: ''; width: 10px; height: 10px; background: var(--cloth); border: 1px solid var(--line); border-radius: 50%; }
 .project-top :is(a,button):hover { color: var(--accent); }
-.paper-viewport { overflow: clip; touch-action: none; user-select: none; position: relative; background-color: color-mix(in srgb, var(--cloth) 17%, var(--bg)); background-image: radial-gradient(var(--line) .8px,transparent 1px); }
-[data-theme='dark'] .paper-viewport { background-color: color-mix(in srgb, var(--cloth) 11%, var(--bg)); }
+.paper-viewport { overflow: clip; touch-action: none; user-select: none; position: relative; background-color: color-mix(in srgb, var(--cloth) 12%, var(--bg)); background-image: radial-gradient(color-mix(in srgb,var(--line) 72%,transparent) .8px,transparent 1px); }
+[data-theme='dark'] .paper-viewport { background-color: color-mix(in srgb, var(--cloth) 8%, var(--bg)); }
 .paper-viewport:focus-visible { outline-offset: -2px; }
 .paper-viewport { overscroll-behavior: contain; -webkit-user-select: none; }
 .paper-viewport[data-pointer='held'] .paper-plane { pointer-events: none; }
@@ -25,8 +25,9 @@
 .paper-title small { display: block; margin-top: 16px; font-size: 13px; color: var(--muted); }
 .paper-title a { display: inline-block; margin: 20px 22px 0 0; font: 600 15px/1.65 var(--display); border-bottom: 3px solid var(--mint); }
 .paper-title a:hover { color: var(--accent); }
-.paper-section { background: var(--card); padding: 30px 32px 19px; box-shadow: 0 5px 15px #0000000c; overflow-wrap: anywhere; }
-.paper-plane .paper-section:has(.image-expand):hover { outline: 3px solid var(--mint); }
+.paper-section { background: var(--card); padding: 30px 32px 19px; box-shadow: 0 1px 2px #0d1b2610,0 8px 18px -8px #0d1b261c; overflow-wrap: anywhere; }
+.paper-plane .paper-section:has(.image-expand) { transition: box-shadow .25s var(--ease); }
+.paper-plane .paper-section:has(.image-expand):is(:hover,:focus-within) { box-shadow: 0 0 0 2px var(--mint),0 14px 32px -12px #0d1b263b; }
 .paper-section .prose { line-height: 1.8; }
 .paper-section .prose img { pointer-events: none; }
 .paper-section .folio { display: block; text-align: right; font: 13px var(--mono); color: var(--muted); margin-top: 15px; }

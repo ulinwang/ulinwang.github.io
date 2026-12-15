@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { bridge, lanterns, radius, river, riverX, riverWidth, sites } from './island';
+import { beacon, bridge, islet, lanterns, pier, radius, river, riverX, riverWidth, sites } from './island';
 import { aura, Model } from './islandShapes';
 import { skerries } from './islandSea';
 
@@ -126,6 +126,7 @@ function water(dark: boolean) {
   const material = new T.ShaderMaterial({
     uniforms: {
       time: { value: 0 },
+      signal: { value: new T.Vector3() },
       deep: { value: new T.Color(dark?0x12396b:0x1daebc) },
       light: { value: new T.Color(dark?0x5083a3:0x8ae6eb) },
       gleam: { value: new T.Color(dark?0xc0edff:0xfffeea) },
@@ -138,7 +139,7 @@ function water(dark: boolean) {
         gl_Position = projectionMatrix * viewMatrix * vec4(pos,1.0);
       }`,
     fragmentShader:`varying vec3 pos;
-      uniform vec3 light, deep, gleam;
+      uniform vec3 light, deep, gleam, signal;
       uniform vec2 origin;
       uniform float time, reach;
       void main() {
@@ -151,6 +152,7 @@ function water(dark: boolean) {
         float meander = ${river.bend}*sin(p.y*${river.frequency});
         float width = ${river.width}+${river.variation}*cos(p.y*${river.ripples});
         float shore = max(width-abs(p.x-meander),length(p)-${radius.toFixed(1)});
+        shore = min(shore,length(p-vec2(${islet.x},${islet.z.toFixed(2)}))-${islet.radius});
         float swell = sin(4.0*p.x+time*.39)+.42*cos(5.1*p.y+time*.73);
         float ocean = smoothstep(11.,16.,length(p));
         vec2 q=p*.38;
@@ -162,7 +164,16 @@ function water(dark: boolean) {
         vec3 col = mix(deep, light, pow(1.-abs(dir.y),2.3)*.84+.062*wave+.18*shallows);
         col = mix(col,${dark?'vec3(.047,.219,.28)':'vec3(.15,.78,.64)'},shallows*.48);
         float underBridge = (1.-smoothstep(${bridge.width}-.21,${bridge.width}+.34,abs(p.y+.17+.057*wave)))*(1.-smoothstep(${bridge.length}-.16,${bridge.length},abs(p.x)));
+        float jetty = 1.-smoothstep(${pier.width}-.2,${pier.width}+.17,abs(p.y-${pier.z}+.18+.038*wave));
+        underBridge = max(underBridge,jetty*step(${pier.start},p.x)*step(p.x,${pier.end}));
         col *= 1.-.54*underBridge-.33*(1.-smoothstep(.12,.32,shore));
+        if (signal.z>.001 && p.x>5.) {
+          vec2 fromLight=p-vec2(${beacon.x},${beacon.z});
+          float along=dot(fromLight,signal.xy);
+          float widthAt=abs(dot(fromLight,vec2(-signal.y,signal.x))+.16*wave);
+          float path=(1.-smoothstep(.05,.22+max(0.,along)*.14,widthAt))*smoothstep(2.,5.,along)*(1.-smoothstep(6.,12.,along));
+          col+=vec3(1.,.54,.17)*path*signal.z*(.13+.62*smoothstep(.4,1.67,wave));
+        }
         float line = abs(shore-.235-.044*swell-.014*wave);
         float foam = (1.-smoothstep(.006,.032,line))*smoothstep(-.49,.74,wave);
         float sparkle = smoothstep(1.46-sunPath,1.83-sunPath*.87,wave)*(1.-.88*underBridge);

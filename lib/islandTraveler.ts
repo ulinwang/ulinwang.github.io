@@ -256,6 +256,7 @@ export function makeCharacter(id: Character, night = false) {
         }
       } else {
         const w=ease(1.31);
+        if (action==='beacon') head.rotation.x+=.4*ease(5.38);
         head.rotation.z-=.16*w;
         if (frog || cat) {
           for (const {arm,side} of limbs) arm.rotation.z+=side*w*(frog?2:1.28);
@@ -303,7 +304,7 @@ export function makeTraveler(scene: T.Scene, dark: boolean) {
       ripple.visible = impact>0;
       ripple.scale.setScalar(1.72-impact);
       ripple.material.opacity = impact*.75;
-      const greeting=gesture && (gesture.action==='call' || gesture.action==='bye') && !reduced && !lift ? gesture.age : 0;
+      const greeting=gesture && (gesture.action==='call' || gesture.action==='bye' || gesture.action==='beacon') && !reduced && !lift ? gesture.age : 0;
       character.group.rotation.y=id==='cat'?Math.PI*2*T.MathUtils.smootherstep(greeting,.17,1.09):0;
       const hop=(greeting%.575)/.575;
       character.group.position.y=id==='frog' && greeting<1.15 ? 1.24*hop*(1-hop) : 0;

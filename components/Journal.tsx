@@ -22,7 +22,7 @@ export function Journal({ posts }: { posts: Summary[] }) {
       <div><h1 className="page-title">{t.nav.blog}</h1>
         <p>{lang==='zh'?'写下做产品和研究时，值得多看一眼的问题。':'Notes on the questions I keep coming back to while building products and doing research.'}</p>
       </div>
-      <div className="stamp"><Landmark id="blog"/></div>
+      <div className="journal-stamp" aria-hidden><div className="stamp"><Landmark id="blog"/></div></div>
     </header>
     {posts.length===0 && <p>{lang==='zh'?'还没有公开的文章。':'No published posts yet.'}</p>}
     <ol>{posts.map(post => <li key={post.slug}>

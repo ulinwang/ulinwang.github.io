@@ -41,6 +41,7 @@ export default function Navbar({ island }: { island: Island }) {
           <svg width="23" height="23" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.6" fill="none" strokeLinejoin="round" aria-hidden>
             <path d="M3 4q5-2 9 1 4-3 9-1v15q-4-2-9 1-4-3-9-1ZM12 5v15"/><path d="M15 3v7l2-1.5 2 1.5V3Z" fill="var(--mint)" stroke="none"/>
           </svg>
+          <span>{label}</span>
         </button>
         <button data-magnet aria-label={lang === 'zh' ? 'Switch to English' : '切换到中文'} onClick={() => setLang(lang === 'zh' ? 'en' : 'zh')}>{lang === 'zh' ? 'EN' : '中文'}</button>
         <button data-magnet aria-label={dark ? t.light : t.dark} title={dark ? t.light : t.dark} onClick={() => setTheme(dark ? 'light' : 'dark')}>

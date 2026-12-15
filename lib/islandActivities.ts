@@ -1,8 +1,8 @@
-import { bridge, isBlossom, riverWidth, riverX, trees, type Point } from './island';
+import { beacon, bridge, isBlossom, islet, lookout, riverWidth, riverX, trees, type Point } from './island';
 import { standable } from './islandTravel';
 
-export type Activity = { kind:'gull' | 'duck' | 'bridge' } | { kind:'tree'; index:number };
-export type Action = 'call' | 'bye' | 'feed' | 'tune' | 'petals' | 'fruit';
+export type Activity = { kind:'gull' | 'duck' | 'bridge' | 'beacon' } | { kind:'tree'; index:number };
+export type Action = 'call' | 'bye' | 'feed' | 'tune' | 'petals' | 'fruit' | 'beacon';
 export type Gesture = { action: Action; age: number };
 export const excursions: Activity[] = [
   {kind:'duck'}, {kind:'bridge'},
@@ -13,15 +13,17 @@ export function actionFor(target: Activity, following: boolean): Action {
   switch (target.kind) {
     case 'duck': return 'feed';
     case 'bridge': return 'tune';
+    case 'beacon': return 'beacon';
     case 'tree': return isBlossom(target.index) ? 'petals' : 'fruit';
     case 'gull': return following ? 'bye' : 'call';
   }
 }
 
-const bird: Activity={kind:'gull'}, duck: Activity={kind:'duck'}, music: Activity={kind:'bridge'};
+const bird: Activity={kind:'gull'}, duck: Activity={kind:'duck'}, music: Activity={kind:'bridge'}, light: Activity={kind:'beacon'};
 const groves: Activity[]=trees.map((_,index)=>({kind:'tree',index}));
 export function nearbyActivity(p: Point, flying: boolean): Activity {
   if (flying) return bird;
+  if (Math.hypot(p.x-islet.x,p.z-islet.z)<=islet.radius) return light;
   if (Math.abs(p.x)<=bridge.length && Math.abs(p.z)<bridge.width) return music;
   if (p.z<=-1.5 && p.z>=-8.5 && Math.abs(p.x-riverX(p.z))<riverWidth(p.z)+1.36) return duck;
   let nearest=bird, distance=1.54;
@@ -32,9 +34,15 @@ export function nearbyActivity(p: Point, flying: boolean): Activity {
   return nearest;
 }
 
+export function beaconView(p: Point) {
+  const facing=Math.atan2(beacon.x-p.x,p.z-beacon.z);
+  return {facing,yaw:facing-.59,pitch:-.055};
+}
+
 export function approach(p: Point, target: Activity): Point | null {
   if (target.kind==='gull') return p;
   const near=nearbyActivity(p,false);
+  if (target.kind==='beacon') return near.kind==='beacon' ? p : lookout;
   if (target.kind==='duck') {
     if (near.kind==='duck') return p;
     const z=-2.4, bank=p.x>riverX(p.z)?1:-1;

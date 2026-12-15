@@ -14,7 +14,7 @@ import { Mark } from './Navbar';
 import Landscape from './Landscape';
 import Airmail from './Airmail';
 import { PlayButton, PlayGuide } from './IslandActivities';
-import type { Action } from '@/lib/islandActivities';
+import type { Action, Activity } from '@/lib/islandActivities';
 import { keepLetters, readLetters, type Letter } from '@/lib/islandLetters';
 
 function Compass({ zh }: { zh: boolean }) {
@@ -191,8 +191,13 @@ export default function World({ island, letters }: { island: Island; letters: Le
   const resetTitle = zh?'回到出发点':'Back to start';
   const jumpTitle = flying?(zh?'降落':'Land'):(zh?'跳跃':'Jump');
   const closeTitle = zh?'关闭地图':'Close map';
+  const playAt = (spot: Activity) => {
+    if (!scene.current?.interact(spot)) return setInvalid('play');
+    setDelivery(null);
+    panel.current?.close();
+  };
   const atlas = <div className="atlas-content">
-    <IslandMap {...mapProps} walk={ready ? point => {
+    <IslandMap {...mapProps} light={ready && !flying ? () => playAt({kind:'beacon'}) : undefined} walk={ready ? point => {
       if (scene.current?.walkTo(point)) panel.current?.close();
       else setInvalid('walk');
     } : undefined}/>
@@ -208,11 +213,7 @@ export default function World({ island, letters }: { island: Island; letters: Le
         <PlaceIcon id={site.id}/><div>{t.nav[site.id]}<em>{labels[site.id]}</em></div>
         {visited.includes(site.id) && <i className="atlas-check" aria-label={zh?'已到访':'Visited'} role="img">✓</i>}<span aria-hidden>↗</span>
       </Link>)}</nav>
-      {ready && !flying && <PlayGuide zh={zh} go={spot=>{
-        if (!scene.current?.interact(spot)) return setInvalid('play');
-        setDelivery(null);
-        panel.current?.close();
-      }}/>}
+      {ready && !flying && <PlayGuide zh={zh} go={playAt}/>}
       {ready && <small><i aria-hidden/>{zh?'你的位置':'You are here'}{visited.length>0 && <span>✓　{zh?'已到访':'Visited'} {visited.length}/{sites.length}</span>}</small>}
       {fallback && <button className="side-link" onClick={() => setAttempt(n=>n+1)}>{zh?'重新加载 3D 场景':'Retry 3D scene'} ↻</button>}
     </div>

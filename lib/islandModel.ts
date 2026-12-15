@@ -1,5 +1,6 @@
 import * as T from 'three';
-import { bridge, bridgeY, isBlossom, lanterns, radius, riverWidth, riverX, sites, trees, type SiteId } from './island';
+import { bridge, bridgeY, isBlossom, lanterns, pier, radius, riverWidth, riverX, sites, trees, type SiteId } from './island';
+import { makeCoast } from './islandCoast';
 import { blossom, flower, grove, lilyPad } from './islandPlants';
 import { roadDistance, shadeGround } from './islandGround';
 import { Model, type XYZ } from './islandShapes';
@@ -61,6 +62,7 @@ function banks(m: Model) {
   for (let i=0;i<146;i++) {
     const a = 2.39996*i, r = 11.57+.47*Math.cos(i*1.4)**2;
     const x = Math.cos(a)*r, z = Math.sin(a)*r;
+    if (x>10 && Math.abs(z-pier.z)<pier.width+.48) continue;
     if (Math.abs(x-riverX(z))>1.47) m.oval([.58,.26+.143*Math.sin(i),.55],[x,-.096,z],stones[i%4]);
   }
   return surface;
@@ -71,6 +73,8 @@ function footbridge(m: Model) {
     const step = bridge.length/12, x = i*step, y = bridgeY(x);
     m.soft([step+.001,.133,bridge.width*2+.12],[x,y-.043,0],i%2 ? 0xd98144 : honey,.019,[0,0,-Math.atan(1.28*x/bridge.length**2)]);
     for (const z of [-bridge.width,bridge.width]) {
+      const tilt=Math.atan(1.28*x/bridge.length**2);
+      m.drum(.021,.017,.011,[x,y+.023,z*.823],0x714733,8,[0,0,-tilt]);
       if (i<12) {
         m.bar([x,y-.06,z],[x+step,bridgeY(x+step)-.06,z],.101,wood);
         for (const h of [.204,.503]) m.bar([x,y+h,z],[x+step,bridgeY(x+step)+h,z],h>.3?.054:.026,h>.3?pine:cream);
@@ -244,6 +248,7 @@ export function makeIsland(scene: T.Scene, dark: boolean, bookshop: T.Mesh<T.Buf
   terrain.material.map = ground;
   const { forest,grow,sway,clearView,treeVisible } = woodland(material);
   scene.add(terrain,forest);
+  const coast=makeCoast(scene,dark,material);
   const lamp = lampPost().mesh(material);
   const lamps = lanterns.map(([x,z]) => {
     const mesh = lamp.clone();
@@ -275,7 +280,7 @@ export function makeIsland(scene: T.Scene, dark: boolean, bookshop: T.Mesh<T.Buf
   const key = new T.DirectionalLight(dark ? 0xb7c9ff : 0xffefcf, dark ? 1.48 : 2.26);
   key.position.set(-10,16,7);
   key.castShadow = true;
-  Object.assign(key.shadow.camera,{left:-13,right:13,top:13,bottom:-13,near:1,far:43});
+  Object.assign(key.shadow.camera,{left:-13,right:14,top:17,bottom:-13,near:1,far:43});
   key.shadow.camera.updateProjectionMatrix();
   key.shadow.normalBias = .018;
   key.shadow.bias = -.00018;
@@ -289,7 +294,7 @@ export function makeIsland(scene: T.Scene, dark: boolean, bookshop: T.Mesh<T.Buf
     return t>0 && (rx-t*dx)**2+(rz-t*dz)**2<clearance**2;
   }
   return {
-    places, lamps, terrain, grow, sway, treeVisible, duckling, key, skyLight, steam, wake,
+    places, lamps, terrain, coast, grow, sway, treeVisible, duckling, key, skyLight, steam, wake,
     animate(time: number, active: SiteId | null, player: T.Vector3, camera: T.Vector3, opening=false) {
       if (!opening) clearView(player,camera);
       const byDuck=player.z<-1.35 && player.distanceToSquared(duckling.position)<10;

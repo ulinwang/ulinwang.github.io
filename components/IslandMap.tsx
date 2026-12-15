@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { bridge, isBlossom, paths, radius, riverWidth, riverX, sites, trees, type IslandCopy, type Point, type SiteId } from '@/lib/island';
 import { useUiPrefs } from './UiPrefs';
+import type { Letter } from '@/lib/islandLetters';
 
 const symbols: Record<SiteId, string> = {
   projects: 'M12 6C9 4 5 4 2.6 4.8V19c3-1 6.4-.7 9.4 1 3-1.7 6.4-2 9.4-1V4.8C19 4 15 4 12 6V20M5.5 9l3.5.6M5.5 13l3.5.6',
@@ -25,11 +26,12 @@ export type MapProps = {
   active: SiteId | null;
   select: (id: SiteId | null) => void;
   route: Point[];
+  letters: Letter[];
   expand?: () => void;
   walk?: (p: Point) => void;
 };
 
-export default function IslandMap({ labels, active, select, route, expand, walk }: MapProps) {
+export default function IslandMap({ labels, active, select, route, letters, expand, walk }: MapProps) {
   const { lang } = useUiPrefs();
   const compact = !!expand;
   const goal = route[route.length-1];
@@ -68,6 +70,12 @@ export default function IslandMap({ labels, active, select, route, expand, walk 
       onFocus={() => select(site.id)} onBlur={() => select(null)} onMouseEnter={() => select(site.id)} onMouseLeave={() => select(null)}>
       <span><PlaceIcon id={site.id}/></span>{!compact && <strong>{labels[site.id]}</strong>}
     </Link>)}
+    {letters.map(letter=>{
+      const style={left:position(letter.x),top:position(letter.z),background:letter.ink};
+      const label=lang==='zh'?`去收信，${letter.zh}`:`Find mail, ${letter.en}`;
+      return compact ? <span className="map-seal" style={style} key={letter.slug} aria-hidden/> :
+        <button className="map-seal" key={letter.slug} style={style} aria-label={label} title={label} onClick={()=>walk?.(letter)}><PlaceIcon id="about"/></button>;
+    })}
     <div className="map-player" aria-hidden>
       <div className="view-cone" />
       <svg viewBox="0 0 26 26" width="26" height="26"><path d="M13 1.8 23 23 13 18 3 23Z" fill="var(--mint)" stroke="var(--on-mint)" strokeWidth="2.1" strokeLinejoin="round" /></svg>

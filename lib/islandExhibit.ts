@@ -1,8 +1,8 @@
 import * as T from 'three';
 import { sites } from './island';
-import { flower, grove } from './islandModel';
+import { flower, grove } from './islandPlants';
 import { building } from './islandBuildings';
-import { Model } from './islandShapes';
+import { aura, Model } from './islandShapes';
 import { makeCharacter } from './islandTraveler';
 import { savedCharacter } from './characters';
 
@@ -15,7 +15,11 @@ function plinth() {
   m.drum(3.08,2.985,.195,[0,-.218,0],0xe39256,96);
   m.drum(2.985,2.872,.103,[0,-.367,0],0xffcc87,96);
   m.drum(2.872,2.77,.085,[0,-.461,0],0x206867,96);
-  for (let i=0;i<4;i++) m.soft([1.138,.069,.224],[0,.004,2.129+i*.234],i%2 ? 0xffdc98 : 0xffe7b6,.034);
+  for (let i=0;i<4;i++) {
+    const z = 2.129+i*.234;
+    m.soft([1.07-i*.044,.069,.221],[.03*Math.sin(i*2),.004,z],i%2 ? 0xffdc98 : 0xffe7b6,.034,[0,.014*Math.cos(i),0]);
+    for (const sign of [-1,1]) m.oval([.071,.033,.052],[sign*(.63-.035*i),.009,z+.03],0xf0c480);
+  }
   for (const sign of [-1,1]) {
     grove(m,sign*2.373,sign===1?-.735:.474,sign===1?1.168:1.412,sign===-1,sign*.61);
     for (let i=0;i<13;i++) {
@@ -25,22 +29,6 @@ function plinth() {
     for (let i=0;i<6;i++) flower(m,sign*(1.208+.648*Math.sin(i*2.661)),1.88+.438*Math.sin(i*1.47),.251+.076*Math.cos(i),i%2 ? 0xff8269 : 0xfffcef);
   }
   return m.mesh(new T.MeshStandardMaterial({ vertexColors:true, roughness:.78, side:T.DoubleSide }));
-}
-
-function aura(color: number) {
-  const gradient = new T.ShaderMaterial({
-    transparent:true, depthWrite:false,
-    uniforms:{ tint:{value:new T.Color(color)}, alpha:{value:1} },
-    vertexShader:`varying vec2 vUv;
-      void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
-    fragmentShader:`varying vec2 vUv; uniform vec3 tint; uniform float alpha;
-      void main(){
-        float r=length(vUv-.5)*2.;
-        gl_FragColor=vec4(tint,alpha*pow(max(0.,1.-r*r),3.));
-        #include <colorspace_fragment>
-      }`,
-  });
-  return new T.Mesh(new T.PlaneGeometry(1,1),gradient);
 }
 
 export function mountExhibit(host: HTMLElement, dark: boolean) {

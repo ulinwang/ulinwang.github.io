@@ -14,6 +14,7 @@ export function startOpening(exhibit: Exhibit, scene: T.Scene, model: ReturnType
   const fadeExhibit = exhibit.transfer(scene);
   const origin = bookshop.position;
   const water = lake.material.uniforms;
+  lake.material.defines.ISLAND_REVEAL = 1;
   water.origin.value.set(origin.x,origin.z);
   const front = {value:0};
   const ground = terrain.material;
@@ -22,17 +23,11 @@ export function startOpening(exhibit: Exhibit, scene: T.Scene, model: ReturnType
     program.uniforms.front = front;
     program.uniforms.origin = water.origin;
     const shared = 'uniform float front; uniform vec2 origin; varying vec2 axis;\n';
-    program.vertexShader = 'attribute vec2 treeRoot;\n' + shared + program.vertexShader.replace('#include <begin_vertex>',`
+    program.vertexShader = shared + program.vertexShader.replace('#include <begin_vertex>',`
       #include <begin_vertex>
-      if (dot(treeRoot,treeRoot)>0.) {
-        axis = treeRoot-origin;
-        float growth = smoothstep(.42,5.1,front-length(axis));
-        transformed = mix(vec3(treeRoot.x,0.,treeRoot.y), position, growth);
-      } else {
-        axis = position.xz-origin;
-        float growth = smoothstep(0.,2.6,front-length(axis));
-        transformed.y = min(0.,position.y) + max(0.,position.y)*growth;
-      }
+      axis = position.xz-origin;
+      float growth = smoothstep(0.,2.6,front-length(axis));
+      transformed.y = min(0.,position.y) + max(0.,position.y)*growth;
     `);
     program.fragmentShader = shared + program.fragmentShader.replace('#include <clipping_planes_fragment>',`
       #include <clipping_planes_fragment>
@@ -53,7 +48,9 @@ export function startOpening(exhibit: Exhibit, scene: T.Scene, model: ReturnType
     fadeExhibit(release);
     key.intensity = keyIntensity*release;
     skyLight.intensity = fillIntensity*release+.5*Math.sin(Math.PI*smoothstep(time,.47,3.24));
-    front.value = -1+26*smoothstep(time,.21,2.14);
+    const reach = -1+26*smoothstep(time,.21,2.14);
+    if (front.value!==reach) model.grow(reach,origin.x,origin.z);
+    front.value = reach;
     water.reach.value = -1+Math.max(0,front.value)*1.16+128*smoothstep(time,1.45,2.66);
     dome.material.uniforms.daylight.value = smoothstep(time,.64,2.36);
     fog.density = density*smoothstep(time,1.97,3.57);
@@ -72,7 +69,7 @@ export function startOpening(exhibit: Exhibit, scene: T.Scene, model: ReturnType
     duckling.scale.copy(duckScale).multiplyScalar(smoothstep(time,1,1.58));
     player.scale.setScalar(smoothstep(time,1.33,1.96));
     glow.visible = time>1.96;
-    petals.visible = birds.visible = model.steam.visible = model.wake.visible = time>2.08;
+    env.insects.visible = petals.visible = birds.visible = model.steam.visible = model.wake.visible = time>2.08;
     if (time>1.97 && !shadowsReady) {
       renderer.shadowMap.needsUpdate = true;
       shadowsReady = true;
@@ -106,6 +103,8 @@ export function startOpening(exhibit: Exhibit, scene: T.Scene, model: ReturnType
       reveal(duration);
       camera.clearViewOffset();
       terrain.material = ground;
+      delete lake.material.defines.ISLAND_REVEAL;
+      lake.material.needsUpdate = true;
       ridges.material.transparent = false;
       growing.dispose();
       exhibit.clearDecor();

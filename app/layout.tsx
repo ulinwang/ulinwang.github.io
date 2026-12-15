@@ -3,6 +3,8 @@ import Script from 'next/script';
 import './globals.css';
 import '@/components/landing.css';
 import '@/components/world.css';
+import '@/components/airmail.css';
+import '@/components/activities.css';
 import '@/components/books.css';
 import '@/components/project.css';
 import '@/components/editorial.css';
@@ -13,9 +15,10 @@ import UiPrefsProvider from '@/components/UiPrefs';
 import IslandEntrance from '@/components/IslandEntrance';
 import GaPageView from '@/components/GaPageView';
 import { getAbout, getIsland } from '@/lib/content';
+import { origin } from '@/lib/site';
 
 export const metadata: Metadata = {
-  metadataBase: new URL('https://youlinwang.vercel.app'),
+  metadataBase: new URL(origin),
   title: '王友林 UlinWang — AI 产品经理与全栈开发者',
   description: '在友林岛探索王友林的个人作品、工作与教育经历，以及关于智能体、知识图谱和产品设计的笔记。',
 };

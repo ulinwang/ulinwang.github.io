@@ -12,6 +12,10 @@ import { useUiPrefs } from './UiPrefs';
 import IslandMap, { PlaceIcon } from './IslandMap';
 import { Mark } from './Navbar';
 import Landscape from './Landscape';
+import Airmail from './Airmail';
+import { PlayButton, PlayGuide } from './IslandActivities';
+import type { Action } from '@/lib/islandActivities';
+import { keepLetters, readLetters, type Letter } from '@/lib/islandLetters';
 
 function Compass({ zh }: { zh: boolean }) {
   const directions = zh ? ['北','东北','东','东南','南','西南','西','西北'] : ['N','NE','E','SE','S','SW','W','NW'];
@@ -48,8 +52,9 @@ function Stick({ label, move }: { label: string; move: (x: number,y: number) => 
     }} onPointerMove={update} onPointerUp={release} onPointerCancel={release} onLostPointerCapture={release} />;
 }
 
-export default function World({ island }: { island: Island }) {
-  const { lang, theme, t, setTheme, setLang } = useUiPrefs();
+export default function World({ island, letters }: { island: Island; letters: Letter[] }) {
+  const { lang, theme, t, setTheme, setLang, visited } = useUiPrefs();
+  const [attempt, setAttempt] = useState(0);
   const labels = island[lang];
   const zh = lang==='zh', dark = theme==='dark';
   const root = useRef<HTMLElement>(null);
@@ -64,7 +69,19 @@ export default function World({ island }: { island: Island }) {
   const [character, setCharacter] = useState<Character>('bear');
   useEffect(() => { setCharacter(savedCharacter()); },[]);
   const [route, setRoute] = useState<Point[]>([]);
-  const [invalid, setInvalid] = useState(false);
+  const [flying,setFlying]=useState(false);
+  const [cue,setCue]=useState<{action:Action; performing:boolean}>({action:'call',performing:false});
+  const [found,setFound]=useState<string[]>([]);
+  const [delivery,setDelivery]=useState<Letter | null>(null);
+  const collected=useRef<string[] | null>(null);
+  const updateLetters=useCallback((letter: Letter | null)=>{
+    const next=letter?Array.from(new Set([...(collected.current ?? []),letter.slug])):[];
+    collected.current=next;
+    keepLetters(next);
+    setFound(next);
+    setDelivery(letter);
+  },[]);
+  const [invalid, setInvalid] = useState<false | 'walk' | 'play'>(false);
   const [full, setFull] = useState(false);
   const [canFullscreen, setCanFullscreen] = useState(false);
   const router = useRouter();
@@ -117,8 +134,13 @@ export default function World({ island }: { island: Island }) {
     import('@/lib/islandScene').then(({mountIsland}) => {
       if (disposed) return;
       element.removeAttribute('style');
+      const saved=collected.current ?? readLetters(letters);
+      collected.current=saved;
+      setFound(saved);
       scene.current = mountIsland(element,dark,{
         select, visit: id => router.push(`/${id}`), near: setNearby, route: setRoute, arrived,
+        flying:setFlying, letters, found:saved, receive:updateLetters,
+        cue:(action,performing)=>setCue({action,performing}),
       },exhibit);
       if (panel.current?.open) scene.current.pause(true);
       setStatus('ready');
@@ -139,13 +161,14 @@ export default function World({ island }: { island: Island }) {
       } else if (!disposed) release();
       disposed = true;
     };
-  },[dark,router,entrance]);
+  },[dark,router,entrance,attempt,letters,updateLetters]);
   useEffect(() => {
-    stage.current?.querySelector('canvas')?.setAttribute('aria-label',zh?'方向键或 WASD 行走，按住 Shift 奔跑，空格跳跃，M 查看地图':'Move with WASD or arrows, hold Shift to run, Space to jump, M for the map.');
+    stage.current?.querySelector('canvas')?.setAttribute('aria-label',zh?'方向键或 WASD 移动，Shift 加速，空格跳跃，R 互动，F 纸飞机，M 地图，L 来信，P 拍照':'WASD or arrows to move, Shift to speed up, Space to jump, R to interact, F to fly, M for map, L for letters, P for postcard.');
   },[zh,status]);
   useEffect(() => scene.current?.highlight(active),[active,status]);
   useEffect(() => {
     const shortcut = (event: KeyboardEvent) => {
+      if (!panel.current?.open && root.current?.querySelector('dialog[open]')) return;
       if (event.code==='KeyM' && !event.ctrlKey && !event.metaKey && !event.altKey && !event.repeat) {
         event.preventDefault();
         scene.current?.skip();
@@ -163,31 +186,41 @@ export default function World({ island }: { island: Island }) {
   },[toggleMap]);
 
   const ready = status==='ready', fallback = status==='fallback';
-  const mapProps = { labels, active: active ?? nearby, select, route };
+  const mapProps = { labels, active: active ?? nearby, select, route, letters:ready?letters.filter(letter=>!found.includes(letter.slug)):[] };
   const fullTitle = full ? (zh?'退出全屏':'Exit fullscreen') : (zh?'全屏探索':'Fullscreen');
   const resetTitle = zh?'回到出发点':'Back to start';
-  const jumpTitle = zh?'跳跃':'Jump';
+  const jumpTitle = flying?(zh?'降落':'Land'):(zh?'跳跃':'Jump');
   const closeTitle = zh?'关闭地图':'Close map';
   const atlas = <div className="atlas-content">
     <IslandMap {...mapProps} walk={ready ? point => {
       if (scene.current?.walkTo(point)) panel.current?.close();
-      else setInvalid(true);
+      else setInvalid('walk');
     } : undefined}/>
     <div className="atlas-guide">
       <h2>{labels.title}</h2>
       <p aria-live="polite">{fallback ? (zh?'当前设备使用平面地图导航':'Use the map on this device') :
-        invalid ? (zh?'这里无法通行，请选择岸边空地或桥面。':'Choose open ground or the bridge.') : t.choose}</p>
+        invalid==='play' ? (zh?'暂时无法开始，请稍后再试或换个地点。':'Try again in a moment or pick another spot.') :
+        invalid==='walk' ? (zh?'这里无法通行，请选择岸边空地或桥面。':'Choose open ground or the bridge.') :
+          flying ? (zh?'点地图飞往目的地，点建筑进入页面。':'Pick a spot to fly to, or a building to visit.') : t.choose}
+        {mapProps.letters.length>0 && <span className="atlas-mail-hint"><PlaceIcon id="about"/>{zh?'点信封，沿途发现作品。':'Tap an envelope to find a project.'}</span>}</p>
       <nav aria-label={t.map}>{sites.map(site => <Link key={site.id} href={`/${site.id}`} data-place={site.id} data-active={mapProps.active===site.id}
         onMouseEnter={() => select(site.id)} onMouseLeave={() => select(null)} onFocus={() => select(site.id)} onBlur={() => select(null)}>
-        <PlaceIcon id={site.id}/>{t.nav[site.id]}<span aria-hidden>↗</span>
+        <PlaceIcon id={site.id}/><div>{t.nav[site.id]}<em>{labels[site.id]}</em></div>
+        {visited.includes(site.id) && <i className="atlas-check" aria-label={zh?'已到访':'Visited'} role="img">✓</i>}<span aria-hidden>↗</span>
       </Link>)}</nav>
-      {ready && <small><i aria-hidden/>{zh?'你的位置':'You are here'}</small>}
+      {ready && !flying && <PlayGuide zh={zh} go={spot=>{
+        if (!scene.current?.interact(spot)) return setInvalid('play');
+        setDelivery(null);
+        panel.current?.close();
+      }}/>}
+      {ready && <small><i aria-hidden/>{zh?'你的位置':'You are here'}{visited.length>0 && <span>✓　{zh?'已到访':'Visited'} {visited.length}/{sites.length}</span>}</small>}
+      {fallback && <button className="side-link" onClick={() => setAttempt(n=>n+1)}>{zh?'重新加载 3D 场景':'Retry 3D scene'} ↻</button>}
     </div>
   </div>;
 
-  return <main ref={root} className="world" data-status={status} data-unfolding={unfolding || undefined}
+  return <main ref={root} className="world" data-status={status} data-unfolding={unfolding || undefined} data-flying={flying || undefined}
     onMouseDown={event => {
-      if (event.target instanceof Element && event.target.closest('button') && !panel.current?.open) event.preventDefault();
+      if (event.target instanceof Element && event.target.closest('button') && !event.target.closest('dialog')) event.preventDefault();
     }}>
     <section ref={stage} className="island-stage" aria-label={labels.title}>
       {status==='loading' && !unfolding && <div className="island-poster" role="status"><Landscape />{zh?'正在进入小岛…':'Arriving on the island…'}</div>}
@@ -222,7 +255,7 @@ export default function World({ island }: { island: Island }) {
     {fallback ? atlas : <>
       <aside className="world-minimap" aria-label={t.map}>
         <IslandMap {...mapProps} expand={toggleMap}/>
-        <button onClick={toggleMap} className="world-button map-toggle" aria-label={t.map} aria-haspopup="dialog" title={`${t.map} (M)`}>
+        <button onClick={toggleMap} aria-keyshortcuts="M" className="world-button map-toggle" aria-label={t.map} aria-haspopup="dialog" title={`${t.map} (M)`}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" aria-hidden><path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16m6 2V5"/></svg>
         </button>
         <h1>{labels.title}</h1>
@@ -239,7 +272,10 @@ export default function World({ island }: { island: Island }) {
         {atlas}
       </dialog>
       {ready && <>
-        <Stick label={zh?'行走摇杆':'Movement joystick'} move={(x,y) => scene.current?.joystick(x,y)} />
+        {!unfolding && <Airmail scene={scene} labels={labels} character={character} flying={flying} letters={letters} found={found}
+          delivery={delivery} dismiss={()=>setDelivery(null)} replay={()=>{ updateLetters(null); scene.current?.replay(); }}/>}
+        {!unfolding && !route.length && <PlayButton zh={zh} {...cue} interact={()=>scene.current?.interact()}/>}
+        <Stick label={zh?'移动摇杆':'Movement joystick'} move={(x,y) => scene.current?.joystick(x,y)} />
         <button className="world-button world-jump" aria-label={jumpTitle} aria-keyshortcuts="Space"
           onPointerDown={event => {
             if (event.button!==0) return;
@@ -247,17 +283,17 @@ export default function World({ island }: { island: Island }) {
             scene.current?.jump();
           }} onClick={event => { if (!event.detail) scene.current?.jump(); }}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-            <path d="M12 16V3m-6 6 6-6 6 6M5 18c-1.2.4-2 1-2 1.5C3 21 7 22 12 22s9-1 9-2.5c0-.5-.8-1.1-2-1.5" />
+            <path d={flying?'M12 3v13l-6-6m6 6 6-6M4 20h16':'M12 16V3m-6 6 6-6 6 6M5 18c-1.2.4-2 1-2 1.5C3 21 7 22 12 22s9-1 9-2.5c0-.5-.8-1.1-2-1.5'} />
           </svg>
         </button>
         <div className="world-hints">
-          {nearby ? <Link className="world-enter" href={`/${nearby}`}><kbd>E</kbd>{zh?'进入':'Enter '}{labels[nearby]}<span>↗</span></Link> : <>
-            <span><kbd>W A S D</kbd>{zh?'移动':'Walk'}</span>
-            <span className="run-key"><kbd>Shift</kbd>{zh?'奔跑':'Run'}</span>
-            <button className="jump-key" aria-keyshortcuts="Space" onClick={() => scene.current?.jump()}><kbd>{zh?'空格':'Space'}</kbd>{jumpTitle}</button>
+          {route.length>0 ? <button className="world-enter stop-route" onClick={() => scene.current?.stopWalk()}><kbd>Esc</kbd>{flying?(zh?'停止自动飞行':'End autopilot'):(zh?'停止自动行走':'Stop walking')} <span aria-hidden>×</span></button> : nearby ? <Link className="world-enter" href={`/${nearby}`}><kbd>E</kbd>{zh?'进入':'Enter '}{labels[nearby]}<span>↗</span></Link> : <>
+            <span><kbd>W A S D</kbd>{flying?(zh?'飞行':'Fly'):(zh?'移动':'Walk')}</span>
+            <span className="run-key"><kbd>Shift</kbd>{flying?(zh?'加速':'Boost'):(zh?'奔跑':'Run')}</span>
+            {!flying && <button className="jump-key" aria-keyshortcuts="Space" onClick={() => scene.current?.jump()}><kbd>{zh?'空格':'Space'}</kbd>{jumpTitle}</button>}
             <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden><rect x="5" y="2" width="14" height="20" rx="7"/><path d="M12 6v4"/></svg>{t.rotate}</span>
             <button onClick={toggleMap}><kbd>M</kbd>{zh?'地图':'Map'}</button>
-            <small>{zh?'拖动环顾 · 点地面行走':'Drag to look · Tap to walk'}</small>
+            <small>{flying?(zh?'摇杆飞行 · 拖动环顾':'Steer to fly · Drag to look'):(zh?'拖动环顾 · 点地面行走':'Drag to look · Tap to walk')}</small>
           </>}
         </div>
         <button className="world-button world-reset" title={`${resetTitle} (0)`} aria-label={resetTitle} onClick={() => scene.current?.reset()} data-magnet>

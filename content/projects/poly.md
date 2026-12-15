@@ -1,6 +1,6 @@
 ---
 title: Poly — LLM 多智能体预测市场仿真平台
-description: 本科毕业论文研究的产品化平台：Python 撮合引擎 + 实时看板，8 家大模型统一接入，基于 Polymarket 真实链上数据校准 Agent 行为。
+description: 把本科论文做成预测市场仿真平台。在实时看板上，沿着一次价格跳动，回看不同智能体提交的订单。
 tags:
   - LLM Agent
   - 仿真
@@ -10,7 +10,7 @@ tags:
 link: https://github.com/ulinwang/Poly
 featured: true
 title_en: 'Poly — LLM Multi-Agent Prediction Market Simulation'
-description_en: 'Productized platform from my undergraduate thesis: Python CLOB matching engine + real-time dashboard, 8 LLM providers behind one API, agent behavior calibrated on real Polymarket on-chain data.'
+description_en: 'I turned my thesis into a prediction market simulator. The live dashboard pairs price movements with the decisions agents make.'
 order: 1
 spine: Poly
 spine_en: Poly
@@ -18,29 +18,31 @@ cover_tone: mint
 related: defi-twinmarket
 tags_en: [LLM agents, Simulation, Python, React, Docker]
 body_en: |
-  ## From thesis to product
+  ## Who takes the other side?
 
-  Poly turns my undergraduate research into a prediction market simulator powered by LLM agents.
+  In my thesis a liquidity pool priced each trade. In Poly, agents submit orders to a central limit order book. The price a buyer pays now depends on which sellers are waiting and how much they offer.
 
-  ## Inside the simulator
+  ## From an order to a price
 
-  - A Python central limit order book matches bids and offers.
-  - Fastify and React 19 display prices and individual agent behavior in real time.
-  - LiteLLM connects eight providers, including OpenAI, Kimi and DeepSeek.
-  - Polymarket transactions inform the agents' behavioral parameters.
-  - Evaluation covers both market-level patterns and individual behavior.
-  - The monorepo includes Docker deployment and continuous integration.
+  A Python engine matches orders. The Fastify and React 19 dashboard shows prices alongside the actions of individual agents. LiteLLM connects eight model providers, including OpenAI, Kimi and DeepSeek.
+
+  ## Checking the simulation
+
+  I used on-chain Polymarket transactions to calibrate agent behavior. I evaluate the simulation at two scales, looking at how individuals trade and which statistical patterns emerge across the market.
+
+  The project lives in a single repository with Docker deployment and continuous integration.
 ---
 
-## 项目简介
+## 谁接下这笔交易？
 
-Poly 是我本科毕业论文研究的产品化平台：一个由 LLM 驱动的多智能体预测市场仿真系统。
+本科论文里，每笔交易都由流动性池定价。到了 Poly，智能体向中央限价订单簿提交订单。买家最终付多少钱，要看当时有哪些卖家在等，又各自愿意卖出多少。
 
-## 技术亮点
+## 从订单到价格
 
-- **撮合引擎**：Python 实现的 CLOB（中央限价订单簿）撮合引擎，还原真实预测市场的交易微观结构
-- **实时看板**：Fastify + React 19 构建的实时行情与 Agent 行为可视化面板
-- **多模型接入**：通过 litellm 统一接入 OpenAI、Kimi、DeepSeek 等 8 家大模型
-- **数据校准**：基于 Polymarket 真实链上数据校准 Agent 行为参数
-- **双层评估**：宏观（市场层面 stylized facts）与微观（个体行为）双层 eval 体系
-- **工程化**：Docker 一键部署 + CI 流水线，223 commits 的个人 monorepo
+我用 Python 实现撮合引擎，用 Fastify 和 React 19 搭建实时看板，把行情和智能体的行为放在一起。通过 LiteLLM，平台接入了 OpenAI、Kimi、DeepSeek 等八家模型提供商。
+
+## 怎么判断仿真是否可信？
+
+我用 Polymarket 的链上交易数据校准智能体行为参数。评估时分两层看，先看单个智能体如何交易，再检验整个市场能否呈现真实交易中常见的统计规律。
+
+项目代码集中在一个仓库，支持 Docker 部署和持续集成。

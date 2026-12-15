@@ -1,11 +1,12 @@
 'use client';
 
-import { useLayoutEffect, useRef, type ReactNode } from 'react';
+import { useImperativeHandle, useLayoutEffect, useRef, useState, type ReactNode, type Ref, type RefObject } from 'react';
 import { useUiPrefs } from './UiPrefs';
 
 interface Point { x: number; y: number }
 interface Bounds extends Point { w: number; h: number }
-type Command = 'plus' | 'minus' | 'reset' | 'previous' | 'next' | 'all';
+type Command = 'plus' | 'minus' | 'reset' | 'previous' | 'next' | 'all' | number;
+export type BoardHandle = { reveal: (index: number) => void };
 
 function bounds(items: Bounds[]): Bounds {
   const x = Math.min(...items.map(p => p.x)), y = Math.min(...items.map(p => p.y));
@@ -14,35 +15,94 @@ function bounds(items: Bounds[]): Bounds {
   return { x,y,w,h };
 }
 
-export default function CanvasBoard({ children }: { children: ReactNode }) {
+export default function CanvasBoard({ children, page, ref }: { children: ReactNode; page: RefObject<number | null>; ref: Ref<BoardHandle> }) {
   const { lang, t } = useUiPrefs();
   const viewport = useRef<HTMLDivElement>(null);
   const board = useRef<HTMLDivElement>(null);
   const percent = useRef<HTMLOutputElement>(null);
   const commands = useRef<(action: Command) => void>(() => {});
+  const overview = useRef<SVGSVGElement>(null);
+  const tracker = useRef<SVGRectElement>(null);
+  const recover = useRef<HTMLButtonElement>(null);
+  const navigator = useRef<HTMLDetailsElement>(null);
+  const [outline, setOutline] = useState<string[]>([]);
+  const [selected, setSelected] = useState(1);
+  const mapTitle = lang==='zh'?'画布导航':'Canvas map';
+  const fitTitle = lang==='zh'?'全览':'Fit all';
+  const number = (i:number) => String(i).padStart(2,'0');
+  function goToPage(index:number) {
+    navigator.current!.open=false;
+    viewport.current!.focus({preventScroll:true});
+    commands.current(index);
+  }
+  useImperativeHandle(ref, () => ({ reveal: index => {
+    commands.current(index);
+    board.current?.children[index]?.querySelector<HTMLButtonElement>('[data-preview]')?.focus({preventScroll:true});
+  }}), []);
   useLayoutEffect(() => {
     const view = viewport.current!, plane = board.current!;
     const nodes = Array.from(plane.children) as HTMLElement[];
-    let pose = { x:0,y:0,k:1 }, rects: Bounds[] = [], current = 1, manual = false;
+    const mini = overview.current!, windowBox = tracker.current!, menu = navigator.current!;
+    const diagram = mini.querySelector('g')!;
+    setOutline(nodes.map((node,i) => {
+      if (i===0) return lang==='zh'?'封面':'Cover';
+      if (i===1) return lang==='zh'?'项目简介':'Overview';
+      const text=node.querySelector('img')?.alt || node.querySelector('h2,h3,h4,p')?.textContent || node.textContent;
+      return text?.trim().slice(0,96) || (lang==='zh'?'正文':'Text');
+    }));
+    const marks = nodes.map((_, i) => {
+      const mark = document.createElementNS('http://www.w3.org/2000/svg','rect');
+      mark.setAttribute('rx','14');
+      mark.dataset.kind = i===0?'cover':nodes[i].querySelector('img')?'image':'text';
+      diagram.append(mark);
+      return mark;
+    });
+    function position(node: SVGRectElement, r: Bounds) {
+      node.setAttribute('x',String(r.x)); node.setAttribute('y',String(r.y));
+      node.setAttribute('width',String(r.w)); node.setAttribute('height',String(r.h));
+    }
+    let pose = { x:0,y:0,k:1 }, rects: Bounds[] = [];
+    let current = Math.min(nodes.length-1,page.current ?? 1), last = -1, manual = page.current!==null;
     let w = 0, h = 0, animation = 0, moved = false;
     const pointers = new Map<number,Point>();
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-    const paint = () => {
+    const closest = (x: number,y: number) => {
+      let best=0, score=Infinity;
+      rects.forEach((r,i) => {
+        const dx=Math.max(0,r.x-x,x-r.x-r.w), dy=Math.max(0,r.y-y,y-r.y-r.h);
+        if (dx*dx+dy*dy<score) { score=dx*dx+dy*dy; best=i; }
+      });
+      return best;
+    };
+    const paint = (track=false) => {
       plane.style.transform = `translate3d(${pose.x}px,${pose.y}px,0) scale(${pose.k})`;
       view.style.backgroundPosition = `${pose.x}px ${pose.y}px`;
       view.style.backgroundSize = `${36*pose.k}px ${36*pose.k}px`;
-      percent.current!.value = `${Math.round(pose.k*100)}%`;
+      const text = `${Math.round(pose.k*100)}%`;
+      if (percent.current!.value!==text) percent.current!.value=text;
+      const area = { x:-pose.x/pose.k, y:-pose.y/pose.k, w:w/pose.k, h:h/pose.k };
+      position(windowBox,area);
+      if (track) current=closest(area.x+area.w/2,area.y+area.h/2);
+      if (last!==current) {
+        if (last>=0) marks[last].removeAttribute('data-active');
+        marks[current].dataset.active='';
+        setSelected(current);
+        last=current;
+      }
+      page.current=manual?current:null;
+      const offscreen=!rects.some(r=>r.x+r.w>area.x && r.y+r.h>area.y && r.x<area.x+area.w && r.y<area.y+area.h);
+      if (recover.current!.hidden===offscreen) recover.current!.hidden=!offscreen;
     };
     let zoomTarget = 0;
     const stop = () => { cancelAnimationFrame(animation); zoomTarget=0; };
-    const glide = (final: typeof pose, duration: number) => {
+    const glide = (final: typeof pose, duration: number, track=false) => {
       cancelAnimationFrame(animation);
-      if (!duration || reduced.matches || document.hidden) { pose=final; zoomTarget=0; paint(); return; }
+      if (!duration || reduced.matches || document.hidden) { pose=final; zoomTarget=0; paint(track); return; }
       const start = performance.now(), initial = pose;
       const tick = (now: number) => {
         const f = Math.max(0,Math.min(1,1-(now-start)/duration))**3;
         pose = { x:final.x+f*(initial.x-final.x), y:final.y+f*(initial.y-final.y), k:final.k+f*(initial.k-final.k) };
-        paint();
+        paint(track);
         if (f>0) animation=requestAnimationFrame(tick);
         else zoomTarget=0;
       };
@@ -50,32 +110,47 @@ export default function CanvasBoard({ children }: { children: ReactNode }) {
     };
     const frame = (target: Bounds, max: number, immediate=false, top=false) => {
       stop();
-      const k = Math.max(.05,Math.min(max,(w-44)/target.w,(h-52)/target.h));
+      const gutter = target.w>700 && w>=740 ? Math.min(144,w*.096) : 44;
+      const k = Math.max(.025,Math.min(max,(w-gutter)/target.w,(h-52)/target.h));
       const margin = top ? Math.min(44,h*.06) : (h-target.h*k)/2;
       glide({x:(w-target.w*k)/2-target.x*k,y:margin-target.y*k,k},immediate?0:390);
     };
     function home(immediate=false) {
       current = 1;
       manual = false;
-      frame(w<740 ? rects[1] : bounds(rects.slice(0,4)),1.12,immediate,w<740);
+      const narrow=w<740 || h<345;
+      const spread=w<1160 ? 2 : 4;
+      frame(narrow ? rects[1] : bounds(rects.slice(0,spread)),1.12,immediate,narrow);
     }
     function layout() {
-      const oldW=w, oldH=h;
+      const oldW=w, oldH=h, old=rects[current];
       w = view.clientWidth; h = view.clientHeight;
       const ends = [-12, -48, 16];
       rects = nodes.map((node,i) => {
         const col = i===0 ? 0 : w<740 || i<=2 ? 1 : i===3 ? 2 : ends.indexOf(Math.min(...ends));
-        const offset = col===1 ? (438-node.offsetWidth)/2 : i===0?32:0;
+        const itemWidth=node.offsetWidth, itemHeight=node.offsetHeight;
+        const offset = col===1 ? (438-itemWidth)/2 : i===0?32:0;
         const x = [0,420,916][col]+offset, y = ends[col];
-        node.style.left = `${x}px`;
-        node.style.top = `${y}px`;
-        ends[col] += node.offsetHeight + 42;
-        return { x,y,w:node.offsetWidth,h:node.offsetHeight };
+        ends[col] += itemHeight+42;
+        return { x,y,w:itemWidth,h:itemHeight };
       });
+      rects.forEach(({x,y},i)=>{
+        nodes[i].style.left=`${x}px`;
+        nodes[i].style.top=`${y}px`;
+      });
+      const full=bounds(rects), pad=Math.max(full.w,full.h)*.04;
+      mini.setAttribute('viewBox',`${full.x-pad} ${full.y-pad} ${full.w+2*pad} ${full.h+2*pad}`);
+      rects.forEach((r,i) => position(marks[i],r));
       if (!manual) home(true);
-      else if ((oldW<740)!==(w<740)) frame(rects[current],1.12,true,w<740);
-      else if (w!==oldW || h!==oldH) { stop(); pose.x+=(w-oldW)/2; pose.y+=(h-oldH)/2; paint(); }
+      else if (!old || (oldW<740)!==(w<740)) frame(rects[current],1.35,true);
+      else if (w!==oldW || h!==oldH || old.x!==rects[current].x || old.y!==rects[current].y) {
+        stop();
+        pose.x+=(w-oldW)/2+(old.x-rects[current].x)*pose.k;
+        pose.y+=(h-oldH)/2+(old.y-rects[current].y)*pose.k;
+        paint();
+      }
     }
+    plane.dataset.ready='';
     const observer = new ResizeObserver(layout);
     observer.observe(view);
     nodes.forEach(n => observer.observe(n));
@@ -83,9 +158,9 @@ export default function CanvasBoard({ children }: { children: ReactNode }) {
     function zoom(center: Point, multiplier: number, animate=false, to=center) {
       manual=true;
       const base = animate && zoomTarget ? zoomTarget : pose.k;
-      const k = Math.max(.05,Math.min(3.5,base*multiplier));
+      const k = Math.max(.025,Math.min(3.5,base*multiplier));
       zoomTarget = animate ? k : 0;
-      glide({x:to.x-(center.x-pose.x)*k/pose.k,y:to.y-(center.y-pose.y)*k/pose.k,k},animate?195:0);
+      glide({x:to.x-(center.x-pose.x)*k/pose.k,y:to.y-(center.y-pose.y)*k/pose.k,k},animate?195:0,true);
     }
     let vx=0, vy=0, stamp=0, pinched=false;
     const coast = () => {
@@ -98,7 +173,7 @@ export default function CanvasBoard({ children }: { children: ReactNode }) {
         pose.y+=vy*145*(1-decay);
         vx*=decay; vy*=decay;
         prev=now;
-        paint();
+        paint(true);
         if (Math.hypot(vx,vy)>.015) animation=requestAnimationFrame(tick);
       };
       animation=requestAnimationFrame(tick);
@@ -118,7 +193,7 @@ export default function CanvasBoard({ children }: { children: ReactNode }) {
       const horizontal = e.shiftKey && !x;
       pose.x-=horizontal?y:x;
       pose.y-=horizontal?0:y;
-      paint();
+      paint(true);
     };
     function down(e: PointerEvent) {
       if (e.button!==0 || pointers.size>=2) return;
@@ -151,7 +226,7 @@ export default function CanvasBoard({ children }: { children: ReactNode }) {
       stamp=e.timeStamp;
       pose.x+=dx;
       pose.y+=dy;
-      paint();
+      paint(true);
     }
     function up(e: PointerEvent) {
       if (e.type==='lostpointercapture' && e.target!==view) return;
@@ -185,7 +260,10 @@ export default function CanvasBoard({ children }: { children: ReactNode }) {
       manual=true;
       if (command==='all') return frame(bounds(rects),1.12);
       if (command==='plus' || command==='minus') return zoom({x:w/2,y:h/2},command==='plus'?1.22:1/1.22,true);
-      current=(current+rects.length+(command==='next'?1:-1))%rects.length;
+      if (typeof command==='number') {
+        if (!rects[command]) return;
+        current=command;
+      } else current=(current+rects.length+(command==='next'?1:-1))%rects.length;
       frame(rects[current],1.35);
     };
     function keydown(e: KeyboardEvent) {
@@ -200,7 +278,7 @@ export default function CanvasBoard({ children }: { children: ReactNode }) {
       if (e.key==='ArrowDown') pose.y-=64;
       if (e.key==='ArrowLeft') pose.x+=64;
       if (e.key==='ArrowRight') pose.x-=64;
-      paint();
+      paint(true);
     }
     const focus = (e: FocusEvent) => {
       if (e.target===view || !(e.target instanceof Element) || !e.target.matches(':focus-visible')) return;
@@ -209,6 +287,31 @@ export default function CanvasBoard({ children }: { children: ReactNode }) {
     };
     const listeners = new AbortController();
     const {signal} = listeners;
+    mini.addEventListener('mousedown',e => e.preventDefault(),{signal});
+    mini.addEventListener('click',e => {
+      const matrix=mini.getScreenCTM();
+      if (!matrix) return;
+      const point=new DOMPoint(e.clientX,e.clientY).matrixTransform(matrix.inverse());
+      goToPage(closest(point.x,point.y));
+    },{signal});
+    menu.addEventListener('toggle',() => {
+      if (!menu.open) return;
+      stop();
+      const list=menu.querySelector('nav')!;
+      const selected=list.querySelector<HTMLElement>('[aria-current]');
+      if (selected) list.scrollTop=selected.offsetTop+(selected.offsetHeight-list.clientHeight)/2;
+    },{signal});
+    const dismiss = (e:Event) => {
+      if (menu.open && e.target instanceof Node && !menu.contains(e.target)) menu.open=false;
+    };
+    document.addEventListener('pointerdown',dismiss,{signal});
+    document.addEventListener('focusin',dismiss,{signal});
+    document.addEventListener('keydown',e => {
+      if (menu.open && e.key==='Escape') {
+        menu.open=false;
+        menu.querySelector('summary')!.focus({preventScroll:true});
+      }
+    },{signal});
     view.addEventListener('wheel',wheel,{passive:false,signal});
     view.addEventListener('pointerdown',down,{signal});
     window.addEventListener('pointermove',move,{signal});
@@ -221,13 +324,30 @@ export default function CanvasBoard({ children }: { children: ReactNode }) {
     view.addEventListener('dragstart',e => e.preventDefault(),{signal});
     view.addEventListener('keydown',keydown,{signal});
     view.addEventListener('focusin',focus,{signal});
-    return () => { stop(); observer.disconnect(); listeners.abort(); };
-  }, [lang]);
+    return () => { stop(); observer.disconnect(); listeners.abort(); diagram.replaceChildren(); };
+  }, [lang,page]);
   return <>
-    <div className="paper-viewport" data-pointer="drag" tabIndex={0} role="region" aria-label={t.drag} ref={viewport}>
-      <div className="paper-plane" ref={board}>{children}</div>
+    <div className="board-area">
+      <div className="paper-viewport" data-pointer="drag" tabIndex={0} role="region" aria-label={t.drag} aria-keyshortcuts="PageUp PageDown Home" ref={viewport}>
+        <div className="paper-plane" ref={board}>{children}</div>
+      </div>
+      <button hidden className="board-recover" ref={recover} onClick={() => { commands.current('all'); viewport.current?.focus({ preventScroll:true }); }}>↖　{lang==='zh'?'回到作品':'Find my way back'}</button>
     </div>
     <div className="board-tools">
+      <details ref={navigator} className="board-map">
+        <summary title={mapTitle}>
+          <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden><path d="M2 2h6v10H2zM12 2h6v5h-6zM12 11h6v7h-6zM2 16h6"/></svg>
+          <span className="sr-only">{mapTitle}</span><span>{outline.length?`${number(selected+1)}/${number(outline.length)}`:'–/–'}</span>
+        </summary>
+        <div className="board-overview">
+          <svg ref={overview} className="board-diagram" aria-hidden="true"><g/><rect ref={tracker} vectorEffect="non-scaling-stroke"/></svg>
+          <nav aria-label={mapTitle}>
+            {outline.map((label,i) => <button key={i} title={label} aria-current={selected===i?'step':undefined} onClick={()=>goToPage(i)}>
+              <small>{number(i+1)}</small><span>{label}</span>
+            </button>)}
+          </nav>
+        </div>
+      </details>
       <p>{t.drag}</p>
       <div className="board-strip">
         <button onClick={() => commands.current('previous')} aria-label={t.prev}>←</button>
@@ -235,8 +355,12 @@ export default function CanvasBoard({ children }: { children: ReactNode }) {
         <button onClick={() => commands.current('minus')} aria-label={t.minus}>−</button>
         <output ref={percent}>100%</output>
         <button onClick={() => commands.current('plus')} aria-label={t.plus}>+</button>
-        <button onClick={() => commands.current('all')}>{lang==='zh'?'全览':'Fit all'}</button>
-        <button onClick={() => commands.current('reset')}>{t.reset}</button>
+        <button onClick={() => commands.current('all')} title={fitTitle} aria-label={fitTitle}>
+          <span>{fitTitle}</span><svg width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden><path d="M2 7V2h5m6 0h5v5m0 6v5h-5m-6 0H2v-5"/></svg>
+        </button>
+        <button onClick={() => commands.current('reset')} title={t.reset} aria-label={t.reset}>
+          <span>{t.reset}</span><svg width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M2 3v5h5M2.5 8a7.5 7.5 0 1 1 .7 6"/></svg>
+        </button>
       </div>
     </div>
   </>;

@@ -131,6 +131,14 @@ collections:
       - { label: 摘要, name: description, widget: text }
       - { label: 摘要（英文）, name: description_en, widget: text, required: false }
       - { label: 题图, name: cover, widget: image, required: false }
+      - label: 文末互动
+        name: interactive
+        widget: select
+        required: false
+        options:
+          - { label: 无, value: none }
+          - { label: 撮合机制模拟, value: market }
+          - { label: 云纹统计图, value: clouds }
       - { label: 关联作品, name: related, widget: relation, collection: projects, search_fields: [title, spine], value_field: '{{slug}}', display_fields: [title], required: false }
       - { label: 正文, name: body, widget: markdown }
       - { label: 正文（英文）, name: body_en, widget: markdown, required: false }

@@ -104,7 +104,7 @@
 }
 @media (max-width: 520px) { .library-head { flex-wrap: wrap; } .library-head .view-toggle { gap: 13px; } .library-head .view-toggle button { font-size: 13px; } }
 @media (max-width: 460px) { [data-lang='en'] .library-head h1 { font-size: 29px; } }
-@media (pointer:fine) and (hover:hover) and (prefers-reduced-motion:no-preference) { .discovery-track[data-pointer='drag'] { cursor: none; } }
+@media (pointer:fine) and (hover:hover) and (prefers-reduced-motion:no-preference) { html[data-follower] .discovery-track[data-pointer='drag'] { cursor: none; } }
 @media (max-width: 800px) {
   .library { --book: clamp(240px,37svh,330px); --back: calc(var(--book)*.195); --shelf: 42px; }
   .library-head { gap: 10px; }
@@ -125,4 +125,34 @@
 @media (hover:none) {
   .rack-scroll { scroll-snap-type: x proximity; }
   .volume { scroll-snap-align: start; scroll-margin-left: var(--edge); }
+}
+
+.library .book-groups a, .library .view-toggle button { min-height: 40px; }
+.rack-scroll { overscroll-behavior-x: contain; }
+.rack .volume:focus-visible { outline-offset: 6px; }
+.shelf-hint { display: none; }
+.index-body { margin: clamp(24px, 5svh, 70px) auto 6svh; max-width: 1360px; animation: appear .45s var(--ease); }
+.index-search { display: flex; align-items: center; gap: 14px; padding: 12px 0; color: var(--muted); }
+.index-search input { flex: 1; min-width: 0; background: transparent; color: var(--ink); font-size: 16px; height: 38px; }
+.index-search input::placeholder { color: var(--muted); }
+.index-search input:focus-visible { outline-offset: 3px; }
+.index-search output { font: 13px/1.2 var(--mono); white-space: nowrap; }
+.index-empty { padding: 8svh 0; text-align: center; color: var(--muted); }
+.index-body .book-index { margin: 0; }
+.book-index a { align-items: center; gap: clamp(16px,3vw,46px); }
+.book-index a span:nth-child(2) { min-width: 0; flex: 1; overflow-wrap: anywhere; }
+.book-index a small { display: block; font: 500 13px/1.55 var(--display); margin-top: 9px; letter-spacing: 0; color: var(--muted); }
+.book-index a:is(:hover,:focus-visible) small { color: inherit; }
+.book-index .motif { width: clamp(56px, 5vw, 88px); transition: transform .55s var(--ease); flex: none; }
+.book-index a:is(:hover,:focus-visible) .motif { transform: rotate(15deg) scale(1.15); }
+.book-index a span:last-child { margin-left: 0; }
+@media (hover:none), (pointer:coarse) { .shelf-hint { display: block; color: var(--muted); margin: 0 auto 18px; font-size: 12px; text-align: center; } }
+@media (max-width: 620px) {
+  .book-index .motif { display: none; }
+  .book-index a { gap: 12px; }
+  .book-index a small { font-size: 12px; }
+  .book-index a i { font-size: 11px; }
+  .index-search { gap: 9px; }
+  .index-search output { font-size: 11px; }
+  .library .book-browse button { width: 42px; height: 42px; }
 }

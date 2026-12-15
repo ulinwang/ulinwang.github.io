@@ -1,5 +1,7 @@
 import * as T from 'three';
-import { bridge, bridgeY, isBlossom, lanterns, paths, radius, riverWidth, riverX, sites, trees, type SiteId } from './island';
+import { bridge, bridgeY, isBlossom, lanterns, radius, riverWidth, riverX, sites, trees, type SiteId } from './island';
+import { blossom, flower, grove, lilyPad } from './islandPlants';
+import { roadDistance, shadeGround } from './islandGround';
 import { Model, type XYZ } from './islandShapes';
 import { building } from './islandBuildings';
 
@@ -8,45 +10,8 @@ const cream = 0xffedbc, honey = 0xeb9d52, wood = 0x965537, pine = 0x1e6564, gold
 const stones = [0xd2b28b,0xe8c697,0xb89779,0xffdeb4];
 const shrubs = [0x368650,0x7fbf50,0x59a84f,0xa0ce50,0x469969];
 
-export function grove(m: Model, x: number, z: number, s: number, blossom: boolean, seed: number) {
-  const bark = 0x995a39;
-  const tone = blossom ? [0xe5685d,0xff9282,0xffb191,0xffc29f] : seed%3 ? [0x28855c,0x48ab69,0x6abd60,0x96d066] : [0x236f58,0x339960,0x59b061,0x77c458];
-  const p = (dx: number, y: number, dz: number): XYZ => [x+dx*s,y*s,z+dz*s];
-  m.drum(.059*s,.096*s,1.04*s,p(0,.52,0),bark,13);
-  for (let i=0;i<4;i++) {
-    const a = seed+i*Math.PI/2;
-    const dx = Math.cos(a), dz = Math.sin(a);
-    m.bar(p(0,.187,0),p(dx*.163,.012,dz*.163),.048*s,bark);
-    m.bar(p(0,.61+i*.063,0),p(dx*.278,1.017+i*.072,dz*.278),.044*s,bark);
-    const h = .975+.158*Math.sin(a*2.41)**2;
-    m.oval([s*.354,s*.343,s*.362],p(dx*.257,h,dz*.257),tone[i%2+1],2);
-    if (!blossom && i%2===0) {
-      for (let j=-1;j<2;j+=2) {
-        const fruit = p(dx*.558+j*.113*dz,h+j*.096,dz*.558-j*.113*dx);
-        m.oval([s*.066,s*.072,s*.066],fruit,j===1?0xff8b2d:gold,2);
-        m.oval([s*.039,s*.021,s*.018],[fruit[0]+.025*s,fruit[1]+.066*s,fruit[2]],pine,1,[0,0,.51]);
-      }
-    } else if (blossom) {
-      m.oval([s*.113,s*.105,s*.101],p(dx*.538,h+.162,dz*.538),tone[3]);
-      m.oval([s*.065,s*.061,s*.062],p(dx*.559-.121*dz,h+.082,dz*.559+.121*dx),tone[3]);
-    }
-  }
-  m.oval([.393*s,.305*s,.393*s],p(0,.907,0),tone[0],2);
-  m.oval([.427*s,(seed%3 ? .432 : .576)*s,.431*s],p(.038,1.318,0),tone[2],3);
-  m.oval([.285*s,.304*s,.288*s],p(-.19,1.357,.118),tone[3],2);
-}
-
-export function flower(m: Model, x: number, z: number, height: number, color: number) {
-  const r = height*.236;
-  m.bar([x,0,z],[x,height,z],.012,0x509647,5);
-  for (let i=0;i<5;i++) {
-    const a = tau*i/5, dx = Math.cos(a)*r, dz = Math.sin(a)*r;
-    m.oval([r*.88,r*.64,r*.88],[x+dx,height-dz*.52,z+dz],color,0);
-  }
-  m.oval([r*.79,r*.72,r*.79],[x,height+r*.39,z+r*.22],gold);
-}
-
 function banks(m: Model) {
+  let surface = 0;
   for (const sign of [-1,1]) {
     const shore = new T.Shape();
     const boundary = (z: number) => Math.sqrt(Math.max(0,radius**2-z**2));
@@ -62,24 +27,34 @@ function banks(m: Model) {
       shore.lineTo(sign*Math.min(sign*x,boundary(z)),-z);
     }
     shore.closePath();
-    m.add(new T.ExtrudeGeometry(shore,{depth:.52,bevelEnabled:false}),0xa6ce66,[0,-.52,0],[-Math.PI/2,0,0]);
+    const g = m.add(new T.ExtrudeGeometry(shore,{depth:.53,bevelEnabled:false}),0xffffff,[0,-.52,0],[-Math.PI/2,0,0]);
+    surface += g.attributes.position.count;
+  }
+  for (const sign of [-1,1]) {
     for (let i=0;i<51;i++) {
       const z = -11.5+i*.46;
       const x = riverX(z)+sign*riverWidth(z);
       const h = .19+.135*Math.sin(i*2.07)**2;
-      m.oval([.225,h,.365],[x,-.191,z],stones[i%4]);
+      m.oval([.215+.067*Math.sin(3*i),h,.34],[x,-.187,z],[0x927b67,stones[i%4]],1,[0,i*.35,.12*sign]);
+      m.oval([.121,.085,.153],[x-sign*.214,-.211,z+.142],[0x897264,stones[(i+1)%4]],1);
       if (Math.abs(z)<1.15) continue;
       if (i%3!==1) {
-        m.oval([.19,.129,.27],[x+sign*.148,.013,z],shrubs[i%5]);
+        m.oval([.19,.106,.259],[x+sign*.148,.013,z],[0x287451,shrubs[i%5]]);
         for (let j=-1;j<=1;j++) {
-          const top: XYZ = [x+sign*j*.085,.177+.18*Math.sin(i+j)**2,z+j*.082];
-          m.bar([x,.021,z],top,.014,0x539341,5);
-          if (i%4===0) m.oval([.031,.084,.031],top,wood);
+          const height = .147+.203*Math.sin(i+j)**2;
+          const top: XYZ = [x+sign*j*.092,height,z+j*.117];
+          if (i%4===0 && j!==1) {
+            m.bar([x,.021,z],top,.011,0x539341,5);
+            m.oval([.031,.084,.031],top,wood);
+          } else {
+            m.oval([.027,height*.54,.047],[(x+top[0])/2,height*.51,z+j*.067],[0x197450,0x9dd64c],1,[j*.52,0,-sign*.37*j]);
+          }
         }
       } else {
-        m.oval([.155,.019,.126],[x-sign*.47,-.213,z],0x59ba80);
-        m.oval([.088,.015,.094],[x-sign*.64,-.21,z-.143],0x7ac365);
-        if (i%2) m.oval([.061,.055,.059],[x-sign*.47,-.186,z],0xff93a3);
+        const u = x-sign*.494;
+        lilyPad(m,[u,-.215,z],.17,0x429e74,i+sign);
+        m.oval([.088,.015,.094],[u-sign*.184,-.21,z-.143],0x7ac365);
+        if (i%2) blossom(m,[u,-.191,z],.109,0xffb6ce,[0,1,.24]);
       }
     }
   }
@@ -88,26 +63,10 @@ function banks(m: Model) {
     const x = Math.cos(a)*r, z = Math.sin(a)*r;
     if (Math.abs(x-riverX(z))>1.47) m.oval([.58,.26+.143*Math.sin(i),.55],[x,-.096,z],stones[i%4]);
   }
+  return surface;
 }
 
-function footpaths(m: Model) {
-  const tiles = [0xffdf9e,0xf8d390,0xffe7ad,0xf5cb85];
-  for (const line of paths.slice(0,-1)) {
-    for (let j=1; j<line.length; j++) {
-      const [x,z] = line[j-1], dx = line[j][0]-x, dz = line[j][1]-z;
-      const length = Math.hypot(dx,dz), angle = Math.atan2(dx,dz);
-      const count = Math.ceil(length/.55);
-      m.box([1.218,.048,length+.095],[x+dx/2,-.02,z+dz/2],0xe0ad70,[0,angle,0]);
-      for (let i=0; i<count; i++) {
-        const t = (i+.5)/count, offset = .052*Math.sin(i*2.7+j);
-        const sx = x+t*dx+offset*Math.cos(angle), sz = z+t*dz-offset*Math.sin(angle);
-        const c = tiles[(i+j)%4];
-        m.soft([1.208+.107*Math.cos(i*3),.155,length/count-.006],[sx,-.056+.0008*j,sz],c,.077,[0,angle+offset*.31,0]);
-        const w = (i%2 ? -1 : 1)*.73;
-        m.oval([.105,.029,.068],[sx+w*Math.cos(angle),0,sz-w*Math.sin(angle)],c);
-      }
-    }
-  }
+function footbridge(m: Model) {
   for (let i=-12; i<=12; i++) {
     const step = bridge.length/12, x = i*step, y = bridgeY(x);
     m.soft([step+.001,.133,bridge.width*2+.12],[x,y-.043,0],i%2 ? 0xd98144 : honey,.019,[0,0,-Math.atan(1.28*x/bridge.length**2)]);
@@ -119,7 +78,7 @@ function footpaths(m: Model) {
       if (i%3===0) {
         m.drum(.068,.078,.698,[x,y+.22,z],pine,12);
         m.drum(.08,.08,.069,[x,y+.473,z],honey,12);
-        m.oval([.083,.087,.083],[x,y+.604,z],gold,2);
+        m.oval([.083,.087,.083],[x,y+.604,z],[0xbf602b,0xffdb70],1);
         if (i<12) {
           const point = (u: number): XYZ => [x+step*3*u,y+.424+u*(bridgeY(x+step*3)-y)-.084*Math.sin(Math.PI*u),z+Math.sign(z)*.063];
           for (let j=0;j<6;j++) m.bar(point(j/6),point((j+1)/6),.009,cream,5);
@@ -137,76 +96,132 @@ function footpaths(m: Model) {
 
 function meadow(m: Model) {
   const blades: number[][] = [[],[],[],[]];
-  for (let i=0; i<2500; i++) {
-    const a = i*2.399963, r = Math.sqrt((i+.1)/2500)*11.86;
+  for (let i=0; i<1650; i++) {
+    const a = i*2.399963, r = Math.sqrt((i+.1)/1650)*11.86;
     const x = Math.cos(a)*r, z = Math.sin(a)*r;
     if (Math.abs(x-riverX(z)) < riverWidth(z)+.09 || sites.some(s => (x-s.x)**2+(z-s.z)**2<s.radius**2)) continue;
-    const road = paths.some(path => path.some(([px,pz],j) => {
-      if (!j) return false;
-      const dx = path[j-1][0]-px, dz = path[j-1][1]-pz;
-      const t = T.MathUtils.clamp(((x-px)*dx+(z-pz)*dz)/(dx**2+dz**2),0,1);
-      return (x-px-dx*t)**2+(z-pz-dz*t)**2 < .49;
-    }));
-    if (road) continue;
-    if (i%14===0) flower(m,x,z,.14+.083*Math.sin(i)**2,[0xfffbe6,0xff8b6d,0xffc43a,0xfffeed][(i/14)%4]);
+    const d = roadDistance(x,z);
+    if (d<.69) continue;
+    if (d<.84 && i%2) m.oval([.092,.041,.067],[x,.013,z],stones[i%4],0,[0,a,0]);
+    if (i%13===0) {
+      flower(m,x,z,.165+.113*Math.sin(i)**2,[0xfffbe6,0xff877d,0xffda55,0xfffeed][(i/13)%4]);
+      if (d>.92) flower(m,x+.127,z-.112,.139,0xfff9db);
+    }
     if (i%43===0) {
       m.drum(.043,.063,.156,[x,.078,z],cream,8);
       m.oval([.125,.084,.125],[x,.167,z],0xe95f39,2);
       for (const u of [-.046,.046]) m.oval([.024,.023,.024],[x+u,.22,z+.048],cream);
     }
-    for (let j=0; j<4; j++) {
-      const phi = j*tau/4 + a, dx = Math.cos(phi), dz = Math.sin(phi);
-      const h = .041+.085*Math.sin(i*.28+j*1.8)**2;
-      blades[(i+j)%4].push(x+dx*.03-dz*.026,0,z+dz*.03+dx*.026, x+dx*.03+dz*.026,0,z+dz*.03-dx*.026, x+dx*.105,h,z+dz*.105);
+    for (let j=0; j<3; j++) {
+      const phi = j*tau/3+a, dx = Math.cos(phi), dz = Math.sin(phi);
+      const h = .064+.081*Math.sin(i*.28+j*1.8)**2;
+      const root = [x,.008,z], mid = [x+dx*.05,h*.87,z+dz*.05];
+      const left = [mid[0]-dz*.039,h*.56,mid[2]+dx*.039];
+      const right = [mid[0]+dz*.039,h*.56,mid[2]-dx*.039];
+      const tip = [x+dx*.126,h,z+dz*.126];
+      blades[(i+j)%4].push(...root,...left,...mid,...mid,...left,...tip,...root,...mid,...right,...right,...mid,...tip);
     }
   }
   blades.forEach((points,i) => {
     const g = new T.BufferGeometry();
     g.setAttribute('position',new T.Float32BufferAttribute(points,3));
-    m.add(g,[0x77b951,0xc3df61,0x69b34c,0xd3e780][i],[0,0,0]);
+    m.add(g,[0x4a9b51,[0x96d454,0xcfeb65,0x79c468,0xc2e873][i]],[0,0,0]);
   });
 }
 
-function garden(material: T.MeshStandardMaterial, unfolding: boolean) {
+function woodland(material: T.MeshStandardMaterial) {
+  const models = [0,1,3,2].map((seed,i) => {
+    const tree = new Model();
+    grove(tree,0,0,1,i>=2,seed);
+    return tree.mesh(material).geometry;
+  });
+  const vertices = models.reduce((n,g) => n+g.attributes.position.count,0);
+  const indices = models.reduce((n,g) => n+g.index!.count,0);
+  const forest = new T.BatchedMesh(trees.length,vertices,indices,material);
+  forest.castShadow = forest.receiveShadow = true;
+  forest.sortObjects = false;
+  const types = models.map(g => {
+    const id = forest.addGeometry(g);
+    g.dispose();
+    return id;
+  });
+  const instances = trees.map((_,i) => forest.addInstance(types[(isBlossom(i)?2:0)+(i%3?1:0)]));
+  const matrix = new T.Matrix4(), scale = new T.Vector3(), rotation = new T.Euler(0,0,0,'ZXY');
+  function sway(i: number, tilt: number, growth=1) {
+    const [x,z,s]=trees[i];
+    rotation.set(tilt*.42,i*2.39996,tilt);
+    matrix.makeRotationFromEuler(rotation).scale(scale.setScalar(s*growth)).setPosition(x,0,z);
+    forest.setMatrixAt(instances[i],matrix);
+  }
+  function grow(front: number, x: number, z: number) {
+    trees.forEach(([tx,tz],i) => {
+      const t = T.MathUtils.smoothstep(front-Math.hypot(tx-x,tz-z),.42,5.1);
+      sway(i,0,Math.max(.001,t));
+      forest.setVisibleAt(instances[i],t>0);
+    });
+  }
+  const sight=new T.Line3(), crown=new T.Vector3(), point=new T.Vector3();
+  const treeVisible=(i: number)=>forest.getVisibleAt(instances[i]);
+  function clearView(player: T.Vector3, camera: T.Vector3) {
+    sight.start.copy(player);
+    sight.start.y+=.9;
+    sight.end.copy(camera);
+    trees.forEach(([x,z,s],i)=>{
+      crown.set(x,1.16*s,z);
+      const t=sight.closestPointToPointParameter(crown,true);
+      sight.at(t,point).sub(crown);
+      const radius=s*(treeVisible(i)?.69:.73);
+      const visible=t<.18 || point.x**2+point.z**2+1.55*point.y**2>radius**2;
+      if (visible!==treeVisible(i)) forest.setVisibleAt(instances[i],visible);
+    });
+  }
+  grow(Infinity,0,0);
+  forest.computeBoundingSphere();
+  return { forest,grow,sway,clearView,treeVisible };
+}
+
+function garden(material: T.MeshStandardMaterial, dark: boolean) {
   const m = new Model();
-  banks(m);
-  footpaths(m);
+  const surface = banks(m);
+  footbridge(m);
   meadow(m);
-  const forest = new Model();
-  const roots: { x:number; z:number; count:number }[] = [];
-  trees.forEach(([x,z,s],i) => {
-    const start = forest.parts.length;
-    grove(forest,x,z,s,isBlossom(i),i);
-    if (unfolding) roots.push({x,z,count:forest.parts.slice(start).reduce((n,g) => n+g.attributes.position.count,0)});
+  trees.forEach(([x,z],i) => {
     for (let j=0; j<6; j++) {
       const a = 2.39996*j+i, r = .439+.471*Math.sin(j*1.7)**2;
       const h = .169+.26*Math.cos(j*2.14)**2;
-      m.oval([.421,h,.369],[x+Math.cos(a)*r,.027,z+Math.sin(a)*r],shrubs[(i+j)%5],1);
+      const sx = x+Math.cos(a)*r, sz = z+Math.sin(a)*r;
+      m.oval([.421,h,.369],[sx,.027,sz],[0x226f52,shrubs[(i+j)%5]],1);
+      if (j%2===0) blossom(m,[sx,h+.015,sz+.096],.108,i%2 ? cream : 0xff8963);
+      if (isBlossom(i) && roadDistance(sx,sz)<1.8) {
+        for (let k=0;k<3;k++) {
+          const dx = Math.cos(k*1.87+a), dz = Math.sin(k*1.87+a);
+          m.oval([.047,.009,.029],[sx+dx*.49,.02,sz+dz*.49],k?0xffac93:0xffd3bd,0,[0,a+k,0]);
+        }
+      }
     }
   });
-  m.parts.push(...forest.parts);
   const terrain = m.mesh(material);
-  if (unfolding) {
-    const anchors = new T.BufferAttribute(new Float32Array(terrain.geometry.attributes.position.count*2),2);
-    let end = anchors.count;
-    for (const {x,z,count} of roots.reverse()) {
-      for (let i=end-count;i<end;i++) anchors.setXY(i,x,z);
-      end -= count;
-    }
-    terrain.geometry.setAttribute('treeRoot',anchors);
-  }
+  shadeGround(terrain,surface,dark);
   return terrain;
 }
 
 function lampPost() {
   const m = new Model();
-  m.drum(.107,.151,.181,[0,.091,0],pine,14);
-  m.drum(.041,.073,1.149,[0,.575,0],pine,14);
-  for (const h of [.18,1.037]) m.drum(.085,.085,.057,[0,h,0],honey,16);
-  m.drum(.16,.073,.101,[0,1.103,0],pine,18);
-  m.oval([.183,.209,.183],[0,1.287,0],0xffdf81,3);
-  m.oval([.209,.085,.209],[0,1.459,0],pine,2);
-  m.oval([.053,.07,.053],[0,1.562,0],gold,2);
+  m.drum(.15,.164,.057,[0,.039,0],0x12434a,12);
+  m.drum(.084,.129,.148,[0,.135,0],pine,12);
+  m.drum(.041,.068,.896,[0,.638,0],pine,12);
+  for (const h of [.202,.274,.961,1.037]) m.drum(.078,.078,.032,[0,h,0],honey,12);
+  m.drum(.156,.063,.107,[0,1.103,0],pine,12);
+  m.drum(.159,.145,.029,[0,1.156,0],gold,12);
+  m.oval([.168,.194,.168],[0,1.287,0],[0xffad3d,0xfff9bb],2);
+  for (let i=0;i<4;i++) {
+    const a = i*tau/4+.785;
+    const p = (r: number,y: number): XYZ => [Math.cos(a)*r,y,Math.sin(a)*r];
+    m.curve([p(.129,1.147),p(.168,1.284),p(.157,1.425)],.014,pine,5,5);
+  }
+  m.drum(.186,.211,.044,[0,1.426,0],0x12434a,16);
+  m.drum(.051,.194,.115,[0,1.497,0],pine,16);
+  m.oval([.043,.058,.043],[0,1.574,0],gold,1);
   return m;
 }
 
@@ -223,10 +238,12 @@ function duck() {
   return m;
 }
 
-export function makeIsland(scene: T.Scene, dark: boolean, bookshop: T.Mesh<T.BufferGeometry,T.MeshStandardMaterial> | undefined, unfolding: boolean) {
+export function makeIsland(scene: T.Scene, dark: boolean, bookshop: T.Mesh<T.BufferGeometry,T.MeshStandardMaterial> | undefined, ground: T.Texture) {
   const material = new T.MeshStandardMaterial({ vertexColors:true, roughness:.81, side:T.DoubleSide });
-  const terrain = garden(material,unfolding);
-  scene.add(terrain);
+  const terrain = garden(material.clone(),dark);
+  terrain.material.map = ground;
+  const { forest,grow,sway,clearView,treeVisible } = woodland(material);
+  scene.add(terrain,forest);
   const lamp = lampPost().mesh(material);
   const lamps = lanterns.map(([x,z]) => {
     const mesh = lamp.clone();
@@ -247,7 +264,7 @@ export function makeIsland(scene: T.Scene, dark: boolean, bookshop: T.Mesh<T.Buf
   duckling.castShadow = false;
   scene.add(duckling);
   const wake = new T.InstancedMesh(new T.RingGeometry(.96,1,44),new T.MeshBasicMaterial({color:dark?0x8cccf7:0xf1ffff, transparent:true, opacity:.62, depthWrite:false}),3);
-  const steam = new T.InstancedMesh(new T.IcosahedronGeometry(1,2),new T.MeshBasicMaterial({color:dark?0xdfe5ff:0xfffaf2,transparent:true,opacity:dark?.26:.55,depthWrite:false}),10);
+  const steam = new T.InstancedMesh(new T.IcosahedronGeometry(1,1),new T.MeshBasicMaterial({color:dark?0xdfe5ff:0xfffaf2,transparent:true,opacity:dark?.26:.55,depthWrite:false}),10);
   wake.frustumCulled = steam.frustumCulled = false;
   const puffs = places.filter(p => p.name==='projects' || p.name==='blog').map(p => ({
     origin: p.localToWorld(p.name==='projects' ? new T.Vector3(.954,3.446,-.492) : new T.Vector3(0,2.24,0)),
@@ -260,37 +277,25 @@ export function makeIsland(scene: T.Scene, dark: boolean, bookshop: T.Mesh<T.Buf
   key.castShadow = true;
   Object.assign(key.shadow.camera,{left:-13,right:13,top:13,bottom:-13,near:1,far:43});
   key.shadow.camera.updateProjectionMatrix();
-  const size = window.innerWidth < 740 ? 1024 : 2048;
-  key.shadow.mapSize.set(size,size);
   key.shadow.normalBias = .018;
   key.shadow.bias = -.00018;
-  const skyLight = new T.HemisphereLight(dark?0x97b1ff:0xe6f4ff, dark?0xc490a5:0xffdfbd, dark?1.12:1.83);
+  const skyLight = new T.HemisphereLight(dark?0xa5bcff:0xe9f7ff, dark?0xc490a5:0xffdfbd, dark?1.15:1.83);
   scene.add(key,skyLight);
+  function obscures(light: T.Mesh, target: T.Vector3, camera: T.Vector3) {
+    const dx=camera.x-target.x, dz=camera.z-target.z;
+    const rx=light.position.x-target.x, rz=light.position.z-target.z;
+    const t=T.MathUtils.clamp((rx*dx+rz*dz)/Math.max(.001,dx*dx+dz*dz),0,1);
+    const clearance=light.visible?.47:.55;
+    return t>0 && (rx-t*dx)**2+(rz-t*dz)**2<clearance**2;
+  }
   return {
-    places, lamps, terrain, duckling, key, skyLight, steam, wake,
-    animate(time: number, active: SiteId | null, player: T.Vector3, camera: T.Vector3) {
-      const dx = camera.x-player.x, dz = camera.z-player.z;
+    places, lamps, terrain, grow, sway, treeVisible, duckling, key, skyLight, steam, wake,
+    animate(time: number, active: SiteId | null, player: T.Vector3, camera: T.Vector3, opening=false) {
+      if (!opening) clearView(player,camera);
+      const byDuck=player.z<-1.35 && player.distanceToSquared(duckling.position)<10;
       for (const light of lamps) {
-        const rx = light.position.x-player.x, rz = light.position.z-player.z;
-        const t = T.MathUtils.clamp((rx*dx+rz*dz)/(dx*dx+dz*dz),0,1);
-        const clearance = light.visible ? .47 : .55;
-        light.visible = t===0 || (rx-t*dx)**2+(rz-t*dz)**2 > clearance**2;
+        light.visible=!obscures(light,player,camera) && !(byDuck && obscures(light,duckling.position,camera));
       }
-      const angle = time*.291;
-      const z = -4.284+Math.sin(angle)*2.84;
-      const swimZ = 2.84*Math.cos(angle), swimX = .3312*Math.cos(z*.46)*swimZ-.37*Math.sin(angle);
-      duckling.position.set(riverX(z)+.37*Math.cos(angle),-.184+.018*Math.sin(time*2.39),z);
-      duckling.rotation.set(.064*Math.sin(time*3),Math.atan2(swimX,swimZ),.083*Math.cos(time*1.9));
-      for (let i=0;i<wake.count;i++) {
-        const phase = (time*.64+i/3)%1, past = angle-phase*.38;
-        const pz = -4.284+Math.sin(past)*2.84;
-        detail.position.set(riverX(pz)+.37*Math.cos(past),-.223,pz);
-        detail.rotation.set(-Math.PI/2,0,0);
-        detail.scale.set(.23+.39*phase,.24+.26*phase,1);
-        detail.updateMatrix();
-        wake.setMatrixAt(i,detail.matrix);
-      }
-      wake.instanceMatrix.needsUpdate = true;
       puffs.forEach(({origin,scale},j) => {
         for (let i=0;i<5;i++) {
           const u = (time*(j?.41:.27)+i/5)%1;
@@ -307,12 +312,14 @@ export function makeIsland(scene: T.Scene, dark: boolean, bookshop: T.Mesh<T.Buf
     },
     dispose() {
       key.shadow.dispose();
+      terrain.material.map?.dispose();
       wake.dispose();
       steam.dispose();
       const materials = new Set<T.Material>();
       scene.traverse(obj => {
         if (obj instanceof T.Mesh) {
-          obj.geometry.dispose();
+          if (obj instanceof T.BatchedMesh) obj.dispose();
+          else obj.geometry.dispose();
           materials.add(obj.material);
         }
       });

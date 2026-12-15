@@ -24,6 +24,7 @@ export default function CustomCursor() {
     const hide = () => {
       reset();
       node.hidden = true;
+      delete document.documentElement.dataset.follower;
       cancelAnimationFrame(frame);
       frame = 0;
     };
@@ -34,7 +35,9 @@ export default function CustomCursor() {
       const target = element.closest<HTMLElement>('a,button,[data-pointer]');
       const mode = element.closest('[data-pointer="held"]') ? 'held' : target?.dataset.pointer;
       const island = target?.matches('.island-stage canvas');
-      if (element.closest('dialog') || (mode==='held' && !island)) return hide();
+      if (element.closest('dialog,input,textarea,select,[contenteditable=true]') || (mode==='held' && !island)) return hide();
+      if (element.closest('.prose') && !element.closest('.paper-plane')) return hide();
+      if (node.hidden) document.documentElement.dataset.follower = '';
       const next = target?.hasAttribute('data-magnet') ? target : null;
       if (next !== magnet) reset();
       tx = e.clientX;
@@ -59,14 +62,15 @@ export default function CustomCursor() {
     window.addEventListener('pointercancel',hide,{signal:listeners.signal});
     document.documentElement.addEventListener('pointerleave', hide);
     window.addEventListener('blur', hide);
-    window.addEventListener('scroll', hide, { passive: true });
+    window.addEventListener('scroll', hide, { passive: true, capture: true });
+    window.addEventListener('keydown', hide, { signal: listeners.signal });
     media.addEventListener('change', hide);
     return () => {
       hide();
       listeners.abort();
       document.documentElement.removeEventListener('pointerleave', hide);
       window.removeEventListener('blur', hide);
-      window.removeEventListener('scroll', hide);
+      window.removeEventListener('scroll', hide, true);
       media.removeEventListener('change', hide);
     };
   }, [path]);
@@ -77,7 +81,9 @@ export default function CustomCursor() {
     </svg>
     <svg className="trail-pointer trail-visit" viewBox="0 0 36 36" stroke="#193035" strokeWidth="1.8" strokeLinejoin="round">
       <path d="M18 33S5 23 5 15a13 13 0 1 1 26 0c0 8-13 18-13 18Z" fill="currentColor"/>
-      <path d="M13 20 23 10m-10 0h10v10" strokeWidth="2.3" fill="none"/>
+      <path className="trail-arrow" d="M13 20 23 10m-10 0h10v10" strokeWidth="2.3" fill="none"/>
+      <path className="trail-envelope" d="M10 10h16v11H10ZM10 10l8 6 8-6" fill="none"/>
+      <path className="trail-paw" d="M13 19q5-10 10 0c1.6 4-3 2-5 2s-6.6 2-5-2ZM11 13l1 1m3-5 .4 1.2m5.2 0L21 9m3 5 1-1" strokeLinecap="round" fill="#193035" strokeWidth="2.8"/>
     </svg>
     <svg className="trail-pointer trail-orbit" viewBox="0 0 36 36" stroke="#fffef6" strokeWidth="2.2" fill="none" strokeLinejoin="round">
       <path d="M4 18C4 7 27 7 32 16l-1-7m1 7-7-1M32 20C31 30 8 30 4 20l1 7m-1-7 7 1"/>

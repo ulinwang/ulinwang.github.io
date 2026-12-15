@@ -111,7 +111,7 @@ export default function Discovery({ projects, selected, select, href }: Props) {
     const wheel = (e: WheelEvent) => {
       if (e.ctrlKey || e.metaKey || count<2 || pointer!==null) return;
       const horizontal = Math.abs(e.deltaX)>Math.abs(e.deltaY);
-      if (!horizontal && Math.abs(e.deltaY)<35 && !e.shiftKey) return;
+      if (!horizontal && !e.shiftKey) return;
       e.preventDefault();
       if (!horizontal) {
         if (!wheelEnd) settle(goal+Math.sign(e.deltaY));
@@ -151,11 +151,12 @@ export default function Discovery({ projects, selected, select, href }: Props) {
       aria-label={zh?'左右拖动或按方向键浏览，回车打开作品':'Drag or use arrow keys to browse, Enter to open'}
       onKeyDown={e => { if (e.key==='Enter' && e.target===e.currentTarget) track.current?.querySelector<HTMLAnchorElement>('[aria-current]')?.click(); }}>
       {projects.map((p,i) => <Link key={p.slug} draggable={false} href={href(p)} prefetch={false} className="poster" data-tone={p.tone}
-        aria-label={title(p)} aria-current={i===selected?'true':undefined} tabIndex={-1} data-pointer="open">
+        aria-label={title(p)} aria-current={i===selected?'true':undefined} tabIndex={-1} data-pointer={i===selected?'open':'link'}
+        onNavigate={event => { if (i!==selected) { event.preventDefault(); go.current(i); } }}>
         <span className="poster-art">
           {p.preview ? <>
-            {p.spread.map((src,k) => <span className="poster-leaf" key={k}><Image src={src} alt="" fill unoptimized draggable={false}/></span>)}
-            <Image src={p.preview} alt="" fill unoptimized draggable={false} />
+            {p.spread.map((src,k) => <span className="poster-leaf" key={k}><Image src={src} alt="" fill sizes="(max-width: 800px) 32vw, 20vw" draggable={false}/></span>)}
+            <Image src={p.preview} alt="" fill sizes="(max-width: 800px) 70vw, 40vw" draggable={false} />
           </> : <><Motif slug={p.slug}/><strong>{zh?p.spine:p.spineEn}</strong></>}
         </span>
         <span className="poster-code"><span>{number(i+1)}</span>{zh?p.spine:p.spineEn}</span>

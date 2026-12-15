@@ -11,8 +11,9 @@ export type Island = { zh: IslandCopy; en: IslandCopy };
 export type Point = { x: number; z: number };
 
 export const radius = 12;
-export const riverX = (z: number) => .72 * Math.sin(z * .46);
-export const riverWidth = (z: number) => 1.39 + .15 * Math.cos(z * 1.12);
+export const river = { bend:.72, frequency:.46, width:1.39, variation:.15, ripples:1.12 };
+export const riverX = (z: number) => river.bend * Math.sin(z * river.frequency);
+export const riverWidth = (z: number) => river.width + river.variation * Math.cos(z * river.ripples);
 export const bridge = { length: 2.68, width: .95 };
 export const bridgeY = (x: number) => .64 * Math.max(0, 1 - (x / bridge.length) ** 2);
 export const spawn = { x: -2.65, z: 2.5, yaw: .285, pitch: .05, distance: 3.42 };

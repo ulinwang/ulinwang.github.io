@@ -1,0 +1,38 @@
+.trail-paw, .follower[data-site='play'] .trail-arrow { display: none; }
+.follower[data-site='play'] .trail-paw { display: block; }
+.follower[data-site='play'] .trail-visit { color: #ffdf85; }
+.world [data-action] { --tint: #97f0cb; }
+.world [data-action='feed'] { --tint: #ffda7a; }
+.world [data-action='tune'] { --tint: #a8dbff; }
+.world [data-action='fruit'] { --tint: #ffba78; }
+.world [data-action='petals'] { --tint: #ffbfc9; }
+.island-play, .atlas-play button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; font: 620 14px/1.3 var(--display); transition: background .18s, color .18s, transform .22s var(--ease); }
+.island-play { position: absolute; left: 50%; translate: -50% 0; bottom: calc(var(--bottom) + 59px); padding: 6px 11px 6px 7px; min-height: 42px; color: var(--ink); background: var(--glass); box-shadow: var(--shade); border: 1px solid var(--trim); border-radius: 36px; white-space: nowrap; }
+.island-play svg, .atlas-play svg { width: 28px; height: 28px; padding: 4px; color: #153638; background: var(--tint); border-radius: 50%; flex-shrink: 0; }
+.island-play kbd { border-radius: 5px; border: 1px solid var(--muted); padding: 2px 5px; font: 570 11px var(--mono); }
+.island-play:is(:hover,:focus-visible,[aria-disabled='true']), .atlas-play button:is(:hover,:focus-visible) { background: var(--tint); color: #153638; }
+.island-play[aria-disabled='true'] { cursor: default; padding-right: 16px; }
+.island-play[aria-disabled='true'] kbd, .world[data-airborne] .island-play { display: none; }
+.atlas-play { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 18px; }
+.atlas-play button { font-size: 13px; min-height: 40px; justify-content: start; padding: 4px 7px; background: var(--glass); border-radius: 20px; text-align: left; gap: 6px; }
+.atlas-play svg { width: 25px; height: 25px; }
+@media (min-width: 1050px) and (pointer: fine) { .island-play:hover { transform: translateY(-2px); } }
+@media (max-width: 1049px), (pointer: coarse) { .world:has(.air-notice) .island-play { visibility: hidden; } }
+@media (max-width: 700px), (pointer: coarse) {
+  .island-play { bottom: calc(var(--bottom) + 64px); left: calc(50% + 22px); max-width: calc(100% - 207px); white-space: normal; text-wrap: balance; gap: 5px; font-size: 12px; padding: 5px 10px 5px 5px; }
+  .island-play kbd { display: none; }
+  .island-play[aria-disabled='true'] { padding-right: 10px; }
+}
+@media (max-width: 800px), (max-height: 670px) {
+  .atlas-play { gap: 5px; margin-top: 10px; }
+  .atlas-play button { font-size: 12px; min-height: 35px; padding: 4px 6px; }
+  .atlas-play svg { width: 23px; height: 23px; }
+  .atlas-guide small { margin-top: 10px; }
+  .atlas-guide p { margin-bottom: 10px; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .island-play { bottom: calc(var(--bottom) + 47px); }
+  .atlas-play button { font-size: 11px; }
+  .atlas-guide p { margin: 3px 0; }
+  .world-atlas .atlas-content { padding-block: 14px; }
+}

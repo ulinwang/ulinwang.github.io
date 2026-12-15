@@ -1,13 +1,13 @@
 ---
 title: DeFi-TwinMarket — 本科毕业论文
-description: 基于 NeurIPS 2025 TwinMarket 框架的 DeFi 分叉研究：10 个 DeFi 板块合成指数、AMM 撮合、真实数据校准与谣言冲击实验。
+description: 当一条谣言进入市场，价格会怎样变化？我用十个去中心化金融板块的合成指数，在仿真市场中研究这个问题。
 tags:
   - 多智能体
   - DeFi
   - 学术研究
 featured: true
 title_en: 'DeFi-TwinMarket — Undergraduate Thesis'
-description_en: 'A TwinMarket (NeurIPS 2025) fork for DeFi: synthetic indices across 10 DeFi sectors, AMM constant-product matching, DeFiLlama/Dune data calibration, ablation and rumor-shock experiments, stylized-facts tests.'
+description_en: 'What happens to prices when a rumor reaches a market? I studied shocks in a simulation spanning ten decentralized finance sectors.'
 order: 2
 spine: DeFi-TwinMarket
 spine_en: DeFi-TwinMarket

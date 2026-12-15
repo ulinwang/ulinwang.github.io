@@ -1,12 +1,12 @@
 ---
 title: 基于大语言模型的文献推荐策略研究
-description: 国家级大创良好结项：LLaMA-Factory 微调 Qwen2.5-14B，Prompt 与正负样本策略迭代，Agent 对话式推荐。
+description: 让智能体通过几轮对话了解研究兴趣，再推荐相关论文。研究比较了不同提示词和样本构造策略。
 tags:
   - LLM 微调
   - 推荐系统
 featured: false
 title_en: 'LLM-Based Literature Recommendation Strategies'
-description_en: 'National student innovation program (rated Good): fine-tuned Qwen2.5-14B via LLaMA-Factory, prompt and positive/negative sampling strategies on citeulike-a, iterative Precision/Recall/F1 evaluation; agentic conversational recommendation.'
+description_en: 'A conversational agent learns about a research interest before suggesting papers. We compared prompts and sampling strategies.'
 order: 6
 spine: 文献推荐策略
 spine_en: Paper Discovery

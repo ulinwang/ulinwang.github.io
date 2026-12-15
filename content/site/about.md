@@ -3,7 +3,7 @@ title: 关于我
 github: https://github.com/ulinwang
 email: ulinwang@163.com
 xhs: ''
-body_en: I like turning research into products and ideas into code. Currently focused on LLM agents, prediction-market simulation, and knowledge graphs.
+body_en: I’d love to hear what you’re building or reading. I’m especially interested in AI agents, prediction markets and knowledge graphs.
 ---
 
-喜欢把研究做成产品、把想法写成代码。目前关注 LLM Agent、预测市场仿真与知识图谱。
+最近在研究智能体、预测市场和知识图谱。如果你也在琢磨这些问题，欢迎写信聊聊。也想听听你最近在做什么、读什么。

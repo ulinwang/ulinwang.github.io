@@ -4,6 +4,7 @@ title_en: From the thesis to Poly, what changed in matching?
 date: '2026-12-14'
 published: true
 related: poly
+interactive: market
 description: 两套市场仿真，两种价格形成方式。沿着一笔订单看自动做市商和限价订单簿的区别。
 description_en: Two simulations and two ways to form a price. Follow an order through a liquidity pool and a limit order book.
 body_en: |

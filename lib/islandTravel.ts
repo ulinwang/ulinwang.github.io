@@ -1,8 +1,18 @@
 import { bridge, bridgeY, lanterns, radius, riverWidth, riverX, sites, trees, type Point } from './island';
 
-export const obstacles = [
-  ...sites,
+const post=sites.find(site=>site.id==='about')!;
+const mailbox={
+  x:post.x+post.scale*(1.177*Math.cos(post.angle)+.777*Math.sin(post.angle)),
+  z:post.z+post.scale*(-1.177*Math.sin(post.angle)+.777*Math.cos(post.angle)),
+  radius:.56, height:1.35,
+};
+
+export const sightBlocks = [
+  ...sites, mailbox,
   ...trees.map(([x,z,s]) => ({ x, z, radius: .16 + .125 * s, height: s * 1.9 })),
+];
+export const obstacles = [
+  ...sightBlocks,
   ...lanterns.map(([x,z]) => ({ x, z, radius: .27, height: 1.65 })),
 ];
 

@@ -1,9 +1,14 @@
 'use client';
 
 import { createContext, useContext, useEffect, useState } from 'react';
+import { usePathname } from 'next/navigation';
+import { sites, type SiteId } from '@/lib/island';
 import { ui, type Lang, type Theme, type UiDict } from '@/lib/i18n';
 
 interface UiPrefs {
+  visited: SiteId[];
+  guideOpen: boolean;
+  setGuideOpen: (open: boolean) => void;
   lang: Lang;
   theme: Theme;
   t: UiDict;
@@ -12,7 +17,7 @@ interface UiPrefs {
 }
 
 const Context = createContext<UiPrefs>({
-  lang: 'zh', theme: 'light', t: ui.zh, setLang: () => {}, setTheme: () => {},
+  visited: [], guideOpen:false, setGuideOpen:()=>{}, lang: 'zh', theme: 'light', t: ui.zh, setLang: () => {}, setTheme: () => {},
 });
 
 export function useUiPrefs() {
@@ -20,6 +25,27 @@ export function useUiPrefs() {
 }
 
 export default function UiPrefsProvider({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const [visited, setVisited] = useState<SiteId[]>([]);
+  const [guideOpen, setGuideOpen] = useState(false);
+  useEffect(() => {
+    setGuideOpen(false);
+    const key = 'island-visits';
+    const place = document.querySelector('.missing-page') ? undefined : sites.find(site => site.id === pathname.split('/')[1])?.id;
+    const sync = () => {
+      let saved: string[] = [];
+      try { saved = (localStorage.getItem(key) || '').split(','); } catch {}
+      const ids = sites.map(site => site.id).filter(id => id === place || saved.includes(id));
+      if (place && !saved.includes(place)) {
+        try { localStorage.setItem(key, ids.join(',')); } catch {}
+      }
+      setVisited(previous => ids.every(id=>previous.includes(id)) ? previous : [...new Set([...previous, ...ids])]);
+    };
+    const onStorage = (event: StorageEvent) => { if (event.key === key) sync(); };
+    sync();
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, [pathname]);
   const [lang, changeLang] = useState<Lang>('zh');
   const [theme, changeTheme] = useState<Theme>('light');
   useEffect(() => {
@@ -40,5 +66,5 @@ export default function UiPrefsProvider({ children }: { children: React.ReactNod
     try { localStorage.setItem('ui-theme', next); } catch {}
   };
 
-  return <Context.Provider value={{ lang, theme, t: ui[lang], setLang, setTheme }}>{children}</Context.Provider>;
+  return <Context.Provider value={{ visited, guideOpen, setGuideOpen, lang, theme, t: ui[lang], setLang, setTheme }}>{children}</Context.Provider>;
 }

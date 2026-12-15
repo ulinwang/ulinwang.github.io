@@ -1,13 +1,13 @@
 ---
 title: 学海灵枢 — 能力图谱教育导航系统
-description: 项目负责人：Scrapy 招聘数据 + 大模型技能解析构建 71 节点 79 关系能力图谱，Neo4j + LangChain 双 Agent + 交互可视化。
+description: 从招聘信息里提取岗位要求，学生可以沿着能力图谱探索技能之间的关系，再向智能体提问。
 tags:
   - 知识图谱
   - Neo4j
   - LangChain
 featured: false
 title_en: 'Xuehai Lingshu — Competency-Graph Education Navigator'
-description_en: 'Project lead: Scrapy job-data crawling plus LLM skill extraction into a 71-node / 79-edge competency graph; Neo4j + LangChain dual-agent with Gradio/D3.js interactive visualization.'
+description_en: 'Students can follow connections between skills extracted from real job descriptions and ask questions about the graph.'
 order: 4
 spine: 学海灵枢
 spine_en: Xuehai Lingshu

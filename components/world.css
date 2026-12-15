@@ -14,7 +14,7 @@
   --top: max(var(--gutter), env(safe-area-inset-top));
   --bottom: max(var(--gutter), env(safe-area-inset-bottom));
   --size: clamp(152px, 21svh, 204px);
-  position: relative; isolation: isolate; width: 100%; height: 100dvh; overflow: hidden;
+  position: relative; isolation: isolate; width: 100%; height: 100dvh; overflow: clip;
   background: var(--bg); user-select: none; -webkit-user-select: none; overscroll-behavior: none;
   touch-action: none; color: var(--ink);
 }
@@ -30,7 +30,7 @@
 .island-stage canvas[data-pointer='held'] { cursor: grabbing; }
 .island-stage canvas[data-pointer='open'] { cursor: pointer; }
 @media (pointer: fine) and (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .island-stage canvas[data-pointer] { cursor: none; }
+  html[data-follower] .island-stage canvas[data-pointer] { cursor: none; }
   .follower:is([data-mode='walk'],[data-mode='visit'],[data-mode='orbit'])::before { background: transparent; border: none; width: 0; height: 0; }
   .follower .trail-pointer { display: none; position: absolute; overflow: visible; width: 34px; height: 34px; translate: -50% -50%; filter: drop-shadow(0 1px 2px #16221b6b); }
   .follower[data-mode='walk'] .trail-walk, .follower[data-mode='visit'] .trail-visit, .follower[data-mode='orbit'] .trail-orbit { display: block; }
@@ -75,7 +75,7 @@
 }
 @media (min-width: 801px) and (max-width: 950px) { .world-compass { width: 21vw; } }
 .world-reset { position: absolute; bottom: var(--bottom); right: var(--gutter); }
-.world-compass { position: absolute; top: var(--top); left: 50%; transform: translateX(-50%); height: 50px; width: min(30vw, 410px); pointer-events: none; mask-image: linear-gradient(to right, transparent, black 26%, black 74%, transparent); color: var(--ink); }
+.world-compass { position: absolute; overflow: clip; top: var(--top); left: 50%; transform: translateX(-50%); height: 50px; width: min(30vw, 410px); pointer-events: none; mask-image: linear-gradient(to right, transparent, black 26%, black 74%, transparent); color: var(--ink); }
 .world-compass::after { content: ''; position: absolute; left: calc(50% - 5px); bottom: 1px; border: 5px solid transparent; border-top: 8px solid var(--ink); }
 .world-compass [data-bearings] { position: absolute; top: 0; left: 50%; }
 .world-compass [data-bearings]::before { content: ''; position: absolute; left: -576px; top: 26px; height: 5px; width: 1152px; background: repeating-linear-gradient(90deg,currentColor 0 1px,transparent 1px 12px); opacity: .56; }
@@ -191,3 +191,40 @@
   .atlas-guide nav a { padding: 7px 0; font-size: 13px; }
   .atlas-guide small { display: none; }
 }
+
+.world[data-status='fallback'], .world-atlas { touch-action: pan-y; }
+.world[data-status='fallback'] .island-stage { display: none; }
+.world[data-status='fallback'] .atlas-content { padding-top: max(90px, var(--top)); padding-bottom: 30px; }
+.world-atlas { overflow-y: auto; overscroll-behavior: contain; }
+.atlas-guide nav a { gap: 12px; padding-block: clamp(8px, 1.4svh, 18px); font: 650 16px/1.35 var(--display); }
+.atlas-guide nav em { display: block; font: 500 12px/1.35 var(--display); color: var(--muted); margin-top: 3px; }
+.atlas-guide .atlas-check { font: 700 13px/1 var(--display); color: var(--accent); }
+.atlas-guide small span { margin-left: auto; }
+.world-hints button.stop-route { display: flex; text-shadow: none; }
+.world-hints button.stop-route span { font-size: 20px; line-height: 1; }
+.world[data-status='fallback'] .side-link { margin-top: 15px; }
+@media (max-width: 800px), (max-height: 520px) {
+  .atlas-guide nav a { font-size: 14px; gap: 6px; }
+  .atlas-guide nav em { font-size: 11px; }
+  .atlas-guide nav { column-gap: 14px; }
+  .world-hints { gap: 15px; }
+}
+@media (max-width: 700px) {
+  .world-hints { left: calc(var(--gutter) + clamp(101px, 27vw, 140px)); right: calc(var(--gutter) + 52px); justify-content: center; }
+  .world-hints small, .world-hints .world-enter { white-space: normal; text-align: center; line-height: 1.35; text-wrap: balance; }
+  .world-hints small { max-width: 16em; }
+  .world-hints .world-enter { max-width: 100%; }
+}
+@media (max-width: 370px), (max-height: 520px) {
+  .atlas-guide nav a span { display: none; }
+  .atlas-guide nav a .atlas-check { margin-left: auto; }
+  .atlas-guide nav em { font-size: 10px; }
+}
+@media (max-height: 670px) and (orientation: portrait) {
+  .world-atlas .atlas-content { padding: max(46px, env(safe-area-inset-top)) 0 max(10px, env(safe-area-inset-bottom)); gap: 22px; }
+  .world-atlas .atlas-guide h2 { font-size: 28px; }
+  .world-atlas .atlas-guide p { margin: 4px 0 10px; line-height: 1.45; }
+  .world-atlas .atlas-guide small { margin-top: 8px; }
+}
+@media (max-width: 365px) { .world-actions { max-width: 142px; } }
+@media (max-height: 480px) and (min-width: 520px) { .world { --size: 106px; } .world-stick { width: 88px; } }

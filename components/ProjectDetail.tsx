@@ -7,9 +7,11 @@ import { libraryPath, libraryView } from '@/lib/library';
 import type { ProjectMeta, projectSheets } from '@/lib/content';
 import { useUiPrefs } from './UiPrefs';
 import { BookCover } from './BookArt';
-import CanvasBoard from './CanvasBoard';
+import CanvasBoard, { type BoardHandle } from './CanvasBoard';
+import ProjectViewer from './ProjectViewer';
 
-export default function ProjectDetail({ project, sheets, related }: {
+export default function ProjectDetail({ project, sheets, related, note }: {
+  note?: { slug:string; zh:string; en:string };
   project: ProjectMeta;
   sheets: Record<'zh' | 'en', Awaited<ReturnType<typeof projectSheets>>>;
   related?: ProjectMeta;
@@ -18,18 +20,43 @@ export default function ProjectDetail({ project, sheets, related }: {
   const [reading, setReading] = useState(false);
   const en = lang==='en';
   const title = en?project.titleEn:project.title;
-  const dialog = useRef<HTMLDialogElement>(null);
+  const board = useRef<BoardHandle>(null);
   const [active, setActive] = useState<number | null>(null);
-  const photos = sheets[lang].flatMap(sheet => sheet.photo ? [sheet.photo] : []);
-  const image = active===null ? null : photos[active];
-  const turn = (step: number) => setActive(i => i===null ? null : (i+step+photos.length)%photos.length);
-  const [origin, setOrigin] = useState({ view:libraryView(null), series:project.series });
+  const position = useRef<number | null>(null);
+  const article = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    if (!reading || !article.current || position.current===null) return;
+    const target=article.current.children[position.current];
+    if (target && position.current>1) target.scrollIntoView({block:'center'});
+  },[reading]);
+  function toggleReading() {
+    if (reading && article.current) {
+      const nodes=Array.from(article.current.children).slice(0,-1);
+      const middle=innerHeight*.48;
+      const i=nodes.findIndex((node,i) => i>0 && node.getBoundingClientRect().bottom>middle);
+      position.current=window.scrollY<15?null:i<0?nodes.length-1:i;
+    }
+    window.scrollTo(0,0);
+    setReading(!reading);
+  }
+  const photos = sheets[lang].flatMap((sheet,i) => sheet.photo ? [{ ...sheet.photo, page:i+2 }] : []);
+  function dismissViewer(index:number) {
+    setActive(null);
+    if (index===active) return;
+    const page=photos[index].page;
+    position.current=page;
+    if (!reading) return board.current?.reveal(page);
+    const section=article.current?.children[page];
+    section?.scrollIntoView({block:'center'});
+    section?.querySelector<HTMLButtonElement>('[data-preview]')?.focus({preventScroll:true});
+  }
+  const [origin, setOrigin] = useState({ view:libraryView(null), series:project.series, island:false });
   useLayoutEffect(() => {
     const params = new URLSearchParams(location.search);
-    setOrigin({ view:libraryView(params.get('from')), series:!params.has('from') || params.get('collection')==='1' ? project.series : '' });
+    setOrigin({ view:libraryView(params.get('from')), series:!params.has('from') || params.get('collection')==='1' ? project.series : '', island:params.get('from')==='world' });
   },[project.series]);
-  const shelf = libraryPath(origin.series,origin.view,project.slug);
-  const back = origin.view==='discover' ? (en?'Back to Discover':'返回发现') : origin.view==='index' ? (en?'Back to index':'返回目录') : t.shelf;
+  const shelf = origin.island ? '/world' : libraryPath(origin.series,origin.view,project.slug);
+  const back = origin.island ? (en?'Back to the island':'返回小岛') : origin.view==='discover' ? (en?'Back to Discover':'返回发现') : origin.view==='index' ? (en?'Back to index':'返回目录') : t.shelf;
   const contents = <>
     <div className="paper-cover"><BookCover project={project}/></div>
     <div className="paper-title">
@@ -38,47 +65,32 @@ export default function ProjectDetail({ project, sheets, related }: {
       <small>{(en?project.tagsEn:project.tags).join('　/　')}</small>
       {project.link && <a href={project.link} target="_blank" rel="noreferrer">{t.source} ↗</a>}
       {related && <Link href={`/projects/${related.slug}`}>{en?'Related work':'关联项目'} · {en?related.spineEn:related.spine} →</Link>}
+      {note && <Link href={`/blog/${note.slug}`}>{en?'Field note':'项目笔记'} · {note[lang]} →</Link>}
     </div>
     {sheets[lang].map(({ html, photo },i) => <section key={i} className="paper-section" data-pointer={photo && !reading?'open':undefined}>
-      <div className="prose" dangerouslySetInnerHTML={{ __html: html }} />
+      {photo ? <div className="prose"><Image src={photo.src} width={photo.width} height={photo.height} alt={photo.caption}
+        sizes={reading?'(max-width: 800px) 90vw, 740px':'(max-width: 740px) 90vw, 500px'} draggable={false}/></div> :
+        <div className="prose" dangerouslySetInnerHTML={{ __html: html }} />}
       {photo ? <button className="image-expand" data-preview aria-haspopup="dialog"
         aria-label={`${en?'Enlarge':'放大查看'} ${photo.caption}`} onClick={() => {
-          setActive(photos.indexOf(photo));
-          dialog.current?.showModal();
+          position.current=i+2;
+          setActive(photos.findIndex(item => item.page===i+2));
         }}>
         {photo.caption || (en?'View image':'查看图片')} <span aria-hidden>↗</span>
       </button> : <span className="folio">{String(i+1).padStart(2,'0')}</span>}
     </section>)}
   </>;
-  return <main className={reading?'reader':'canvas-page'} data-tone={project.tone}>
+  return <main id="main" tabIndex={-1} className={reading?'reader':'canvas-page'} data-tone={project.tone}>
     <div className="project-top">
       <Link href={shelf}>← {back}</Link>
       <span>{en?project.spineEn:project.spine}</span>
-      <button onClick={() => { setReading(!reading); window.scrollTo(0,0); }}>{reading?t.canvas:t.read}</button>
+      <button onClick={toggleReading}>{reading?t.canvas:t.read}</button>
     </div>
-    {reading ? <article className="reading-paper">{contents}</article> : <CanvasBoard key={project.slug}>{contents}</CanvasBoard>}
-    {photos.length>0 && <dialog className="photo-viewer" ref={dialog} aria-label={en?'Project images':'作品图片'}
-      onClose={() => setActive(null)} onKeyDown={e => {
-        if (e.key==='ArrowLeft' || e.key==='ArrowRight') {
-          e.preventDefault();
-          turn(e.key==='ArrowLeft'?-1:1);
-        }
-      }} onClick={e => { if (e.target===e.currentTarget) dialog.current?.close(); }}>
-      <div className="photo-toolbar">
-        <output>{(active ?? 0)+1} / {photos.length}</output>
-        {image && <a href={image.src} target="_blank" rel="noreferrer">{en?'Full size':'查看原图'} ↗</a>}
-        <button aria-label={en?'Close':'关闭'} onClick={() => dialog.current?.close()}>×</button>
-      </div>
-      {image && <>
-        <a className="photo-frame" href={image.src} target="_blank" rel="noreferrer">
-          <Image key={image.src} src={image.src} alt={image.caption} unoptimized fill loading="eager" />
-        </a>
-        <div className="photo-caption">
-          {photos.length>1 && <button aria-label={t.prev} onClick={() => turn(-1)}>←</button>}
-          <p aria-live="polite">{image.caption}</p>
-          {photos.length>1 && <button aria-label={t.next} onClick={() => turn(1)}>→</button>}
-        </div>
-      </>}
-    </dialog>}
+    {reading ? <article className="reading-paper" ref={article}>{contents}
+      <nav className="reading-end" aria-label={en?'Keep exploring':'继续浏览'}><Link className="side-link" href={shelf}>← {back}</Link>
+        {related && <Link className="side-link" href={`/projects/${related.slug}`}>{en?related.spineEn:related.spine} →</Link>}
+      </nav>
+    </article> : <CanvasBoard key={project.slug} ref={board} page={position}>{contents}</CanvasBoard>}
+    {active!==null && <ProjectViewer photos={photos} start={active} onDismiss={dismissViewer}/>}
   </main>;
 }

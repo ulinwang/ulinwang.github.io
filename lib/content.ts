@@ -3,6 +3,7 @@ import path from 'path';
 import matter from 'gray-matter';
 import { remark } from 'remark';
 import html from 'remark-html';
+import sharp from 'sharp';
 import { sites, type Island, type IslandCopy } from './island';
 
 const root = path.join(process.cwd(), 'content');
@@ -112,7 +113,7 @@ export function getPosts() {
   return collection('blog',(data,body,slug) => ({
     ...bilingual(data,body,slug), published: data.published===true,
     date: data.date instanceof Date ? data.date.toISOString().slice(0,10) : text(data.date),
-    related: text(data.related), cover: text(data.cover),
+    related: text(data.related), cover: text(data.cover), interactive:text(data.interactive),
   })).filter(post => post.published).sort((a,b) => b.date.localeCompare(a.date));
 }
 export type Post = ReturnType<typeof getPosts>[number];
@@ -134,11 +135,17 @@ export async function projectSheets(markdown: string) {
       sheets.push({ type:'root', children:[block] });
     } else last.children.push(block);
   }
-  return sheets.map(sheet => {
+  return Promise.all(sheets.map(async sheet => {
     const block = sheet.children[0];
     const image = block.type==='paragraph' && block.children.length===1 && block.children[0];
-    const photo = image && image.type==='image' && image.url.startsWith('/uploads/')
-      ? { src:image.url, caption:image.alt || '' } : null;
-    return { html:String(processor.stringify(sheet)), photo };
-  });
+    if (image && image.type==='image' && /^\/uploads\/[^?#%\\]+$/i.test(image.url) && !image.url.split('/').includes('..')) {
+      const file = path.join(process.cwd(),'public',image.url);
+      const size = await sharp(file).metadata().catch(() => null);
+      if (size?.width && size.height) {
+        const { width, height } = size.autoOrient ?? size;
+        return { html:'', photo:{ src:image.url, caption:image.alt || '', width, height } };
+      }
+    }
+    return { html:String(processor.stringify(sheet)), photo:null };
+  }));
 }

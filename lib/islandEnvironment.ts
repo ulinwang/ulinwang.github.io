@@ -1,6 +1,7 @@
 import * as T from 'three';
-import { lanterns, sites } from './island';
-import { Model } from './islandShapes';
+import { bridge, lanterns, radius, river, riverX, riverWidth, sites } from './island';
+import { aura, Model } from './islandShapes';
+import { skerries } from './islandSea';
 
 const tau = Math.PI * 2;
 
@@ -37,6 +38,7 @@ function sky(dark: boolean) {
       void main() {
         dir = position;
         gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0);
+        gl_Position.z = gl_Position.w;
       }`,
     fragmentShader:`varying vec3 dir;
       uniform vec3 horizon, zenith, sun;
@@ -79,7 +81,7 @@ function sky(dark: boolean) {
       }`,
   });
   const dome = new T.Mesh(new T.SphereGeometry(94,48,32),material);
-  dome.renderOrder = -10;
+  dome.renderOrder = 2;
   return dome;
 }
 
@@ -87,21 +89,31 @@ function mountains(dark: boolean) {
   const positions: number[] = [], colors: number[] = [];
   const palette = dark ? [0x4e5692,0x364676,0x223c5c] : [0x9bbcd9,0x72c1c9,0x5bb5a3];
   for (let layer=0; layer<3; layer++) {
-    const r = 65 - 18*layer;
+    const r = 70 - 14*layer;
     const ink = new T.Color(palette[layer]);
-    const base = new T.Color(dark?0x3f5885:0xd1efdb);
+    const base = new T.Color(dark?0x48658e:0xafe1da);
     const section = (i: number) => {
-      const a = tau*i/640;
-      const x = r*Math.sin(a), z = -r*Math.cos(a);
+      const a = tau*i/320;
       const ripple = .061*Math.sin(a*7+2.6*layer)+.048*Math.sin(a*14-layer*2)+.011*Math.cos(a*29+layer);
-      const height = r*(.182-.044*layer + ripple)*(1-.56*Math.exp(-46*(Math.cos(a-.21)-1)**2));
-      return [x, height, z];
+      const height = r*(.182-.056*layer + ripple)*(1-.56*Math.exp(-46*(Math.cos(a-.21)-1)**2));
+      const reach = r+Math.sin(5*a+1.84*layer)*4+Math.cos(11*a+layer)*3;
+      return [0,.41,.76,1].map(t=>{
+        const depth=reach-(1-t)*(6.4+height*.74+1.1*Math.sin(a*23));
+        const y=-.51+(height+.51)*t+(t-t*t)*height*(.59+.32*Math.sin(a*37));
+        const tint=base.clone().lerp(ink,.25+.69*t+.06*Math.cos(a*27+layer));
+        return { point:[depth*Math.sin(a),y,-depth*Math.cos(a)], tint };
+      });
     };
-    for (let i=0; i<640; i++) {
-      const p = section(i), q = section(i+1);
-      const shade = ink.clone().lerp(base,.083*(1+Math.sin(i*.19+layer)));
-      positions.push(...p, p[0],-1,p[2], ...q, ...q, p[0],-1,p[2], q[0],-1,q[2]);
-      for (const color of [shade,base,shade,shade,base,base]) colors.push(color.r,color.g,color.b);
+    let left=section(0);
+    for (let i=1;i<=320;i++) {
+      const right=section(i);
+      for (let j=0;j<3;j++) {
+        for (const v of [left[j],left[j+1],right[j],right[j],left[j+1],right[j+1]]) {
+          positions.push(...v.point);
+          colors.push(v.tint.r,v.tint.g,v.tint.b);
+        }
+      }
+      left=right;
     }
   }
   const geometry = new T.BufferGeometry();
@@ -130,21 +142,47 @@ function water(dark: boolean) {
       uniform vec2 origin;
       uniform float time, reach;
       void main() {
-        float edge = reach - distance(pos.xz,origin);
-        if (edge < 0.) discard;
+        #ifdef ISLAND_REVEAL
+          float edge = reach - distance(pos.xz,origin);
+          if (edge < 0.) discard;
+        #endif
         vec3 dir = normalize(pos-cameraPosition);
         vec2 p = pos.xz;
-        float wave = sin(27.0*p.y+time*1.46+1.2*sin(p.x*4.0+time*.39)) + 0.57*sin(p.y*45.0-time*1.9+p.x*1.92) + .3*cos(p.x*9.82+p.y*6.0-time);
-        float reflection = pow(max(0.0,dot(normalize(dir.xz),normalize(vec2(.25,-1.0)))),42.0);
-        vec3 col = mix(deep, light, pow(1.0-abs(dir.y),2.3)*.91+.067*wave);
-        col = mix(col,gleam,smoothstep(1.48-reflection,1.85-reflection*.87,wave)*.87);
-        col = mix(col,light,smoothstep(13.0,42.0,distance(cameraPosition,pos)));
-        col = mix(col,vec3(.13,.95,.62),1.-smoothstep(0.,.28,edge));
+        float meander = ${river.bend}*sin(p.y*${river.frequency});
+        float width = ${river.width}+${river.variation}*cos(p.y*${river.ripples});
+        float shore = max(width-abs(p.x-meander),length(p)-${radius.toFixed(1)});
+        float swell = sin(4.0*p.x+time*.39)+.42*cos(5.1*p.y+time*.73);
+        float ocean = smoothstep(11.,16.,length(p));
+        vec2 q=p*.38;
+        float tide=sin(q.x*2.9+q.y*1.5+time*.5)+.6*cos(4.9*q.y-2.1*q.x-time*.23);
+        float phase=time*1.46+1.2*swell;
+        float wave=mix(sin(24.*p.y+phase)+.57*sin(p.y*45.-time*1.9+p.x*1.92),sin(24.*q.y+phase+tide*2.)+.57*sin(q.y*45.-time*1.9+q.x*1.92),ocean)+.3*cos(q.x*9.82+q.y*6.-time);
+        float sunPath = pow(max(0.,dot(normalize(dir.xz),normalize(vec2(.25,-1.)))),42.);
+        float shallows = 1.-smoothstep(.2,1.13,shore+.074*swell);
+        vec3 col = mix(deep, light, pow(1.-abs(dir.y),2.3)*.84+.062*wave+.18*shallows);
+        col = mix(col,${dark?'vec3(.047,.219,.28)':'vec3(.15,.78,.64)'},shallows*.48);
+        float underBridge = (1.-smoothstep(${bridge.width}-.21,${bridge.width}+.34,abs(p.y+.17+.057*wave)))*(1.-smoothstep(${bridge.length}-.16,${bridge.length},abs(p.x)));
+        col *= 1.-.54*underBridge-.33*(1.-smoothstep(.12,.32,shore));
+        float line = abs(shore-.235-.044*swell-.014*wave);
+        float foam = (1.-smoothstep(.006,.032,line))*smoothstep(-.49,.74,wave);
+        float sparkle = smoothstep(1.46-sunPath,1.83-sunPath*.87,wave)*(1.-.88*underBridge);
+        col = mix(col,gleam,max(foam*.69,sparkle*.79));
+        ${dark ? `
+        vec2 beam = vec2(abs(p.x+.121*wave)-1.05,abs(p.y)-1.34);
+        float glimmer = exp(-dot(beam*beam,vec2(7.,.67)))*(.13+.79*smoothstep(.24,1.79,wave));
+        col += vec3(1.,.49,.12)*glimmer*(1.-underBridge);` : ''}
+        float cove=sin(q.x*1.3+time*.2)+.8*cos(q.y*1.7+q.x*1.2)+.42*sin(q.y*2.-q.x*3.);
+        col=mix(col,light,ocean*(.09+.15*smoothstep(.38,1.9,cove)));
+        col = mix(col,light,smoothstep(13.,52.,distance(cameraPosition,pos)));
+        #ifdef ISLAND_REVEAL
+          col = mix(col,vec3(.13,.95,.62),1.-smoothstep(0.,.28,edge));
+        #endif
         gl_FragColor = vec4(col,1.0);
         #include <colorspace_fragment>
       }`,
   });
   const mesh = new T.Mesh(new T.PlaneGeometry(160,160),material);
+  mesh.renderOrder = 1;
   mesh.rotation.x = -Math.PI/2;
   mesh.position.y = -.23;
   return mesh;
@@ -157,7 +195,7 @@ function lights(dark: boolean) {
     for (const sign of [-1,1]) {
       const [u,y,v] = place.id==='projects' ? [sign*1.194,1.349,1.255] :
         place.id==='intro' ? [sign*.872,1.04,.872] :
-        place.id==='blog' ? [sign*.657,.83,1.023] : [sign*1.082,.751,.376];
+        place.id==='blog' ? [sign*.656,.95,1.043] : [sign*1.082,.751,.376];
       positions.push(place.x+place.scale*(u*Math.cos(place.angle)+v*Math.sin(place.angle)),place.scale*y,place.z+place.scale*(v*Math.cos(place.angle)-u*Math.sin(place.angle)));
     }
   }
@@ -182,11 +220,33 @@ function lights(dark: boolean) {
   return new T.Points(geometry,material);
 }
 
+const flowerBeds = [[-3.96,2.22],[-1.15,3.09],[2.07,-2.32],[4.54,1.82],[-6.38,-.65],[3.72,6.36]] as const;
+
+function makeInsects(dark: boolean) {
+  if (dark) {
+    const light = aura(0xffe57a);
+    light.material.blending = T.AdditiveBlending;
+    return new T.InstancedMesh(light.geometry,light.material,44);
+  }
+  const m = new Model();
+  m.oval([.009,.009,.046],[0,0,0],0x233664);
+  for (const side of [-1,1]) {
+    const size = side>0?.064:.043, z = side*.03;
+    m.oval([size,.007,.037],[size*.89,0,z],0x35437b,1,[0,-side*.47,0]);
+    m.oval([size*.78,.009,.028],[size*.817,0,z],0x64ccee,1,[0,-side*.47,0]);
+    m.oval([.011,.01,.011],[size*1.47,0,z*1.48],0xfffae2,0);
+  }
+  const wing = m.mesh(new T.MeshStandardMaterial({vertexColors:true,roughness:.78}));
+  return new T.InstancedMesh(wing.geometry,wing.material,flowerBeds.length*2);
+}
+
 export function makeEnvironment(scene: T.Scene, dark: boolean) {
-  scene.fog = new T.FogExp2(dark?0x405785:0xd3efef, dark?.049:.037);
+  scene.fog = new T.FogExp2(dark?0x405785:0xd3efef, dark?.046:.032);
   const dome = sky(dark), lake = water(dark), glow = lights(dark), aerostat = balloon(dark);
+  const insects = makeInsects(dark);
+  insects.frustumCulled = false;
   const leaf = new T.SphereGeometry(1,5,3).scale(.032,.007,.017);
-  const petals = new T.InstancedMesh(leaf,new T.MeshBasicMaterial({color:dark?0xffde85:0xffc1a6}),157);
+  const petals = new T.InstancedMesh(leaf,new T.MeshBasicMaterial({color:dark?0xffdbc4:0xffc1a6}),dark?42:110);
   petals.frustumCulled = false;
   const transform = new T.Object3D();
   const birds = new T.Group();
@@ -201,9 +261,10 @@ export function makeEnvironment(scene: T.Scene, dark: boolean) {
     birds.add(swallow);
   }
   const ridges = mountains(dark);
-  scene.add(dome, ridges, lake, glow, petals, birds, aerostat);
+  ridges.add(skerries(dark));
+  scene.add(dome, ridges, lake, glow, petals, insects, birds, aerostat);
   return {
-    dome, ridges, lake, glow, petals, birds, fog:scene.fog,
+    dome, ridges, lake, glow, petals, insects, birds, fog:scene.fog,
     resize(height: number) { glow.material.uniforms.height.value = height; },
     animate(time: number, camera: T.Camera, lamps: T.Mesh[]) {
       const points = glow.geometry.getAttribute('position');
@@ -231,7 +292,34 @@ export function makeEnvironment(scene: T.Scene, dark: boolean) {
         petals.setMatrixAt(i,transform.matrix);
       }
       petals.instanceMatrix.needsUpdate = true;
+      if (dark) {
+        transform.quaternion.copy(camera.quaternion);
+        for (let i=0;i<insects.count;i++) {
+          const phase = i*2.39996, a = time*.73+phase;
+          const side = i%2?1:-1;
+          const z = (i%4<2?1:-1)*(1.56+8.12*Math.abs(Math.sin(phase))+.27*Math.sin(a));
+          const x = riverX(z)+side*(riverWidth(z)+.32*Math.cos(a));
+          transform.position.set(x,.52+.29*Math.sin(a*1.7),z);
+          transform.scale.setScalar(.038+.136*(.5+.5*Math.sin(time*2.6+phase)));
+          transform.updateMatrix();
+          insects.setMatrixAt(i,transform.matrix);
+        }
+        transform.scale.setScalar(1);
+      } else {
+        flowerBeds.forEach(([x,z],i) => {
+          const t = time*.89+i*1.87;
+          transform.position.set(x+.32*Math.sin(t),.438+.166*Math.sin(t*2.1)+.046*Math.cos(t*4.35),z+.24*Math.cos(t));
+          const angle = .72+.58*Math.sin(19*time+i*4.2);
+          for (let wing=0;wing<2;wing++) {
+            transform.rotation.set(.16*Math.cos(t),t,wing?angle:Math.PI-angle,'YXZ');
+            transform.updateMatrix();
+            insects.setMatrixAt(i*2+wing,transform.matrix);
+          }
+        });
+        transform.rotation.order = 'XYZ';
+      }
+      insects.instanceMatrix.needsUpdate = true;
     },
-    dispose() { glow.geometry.dispose(); glow.material.dispose(); petals.dispose(); },
+    dispose() { glow.geometry.dispose(); glow.material.dispose(); petals.dispose(); insects.dispose(); },
   };
 }

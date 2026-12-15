@@ -1,13 +1,13 @@
 ---
 title: 文化遗产知识图谱与数据分析
-description: 南大艺术与文化创意实验室项目：六地博物馆文物数据采集与 MongoDB ETL、云纹四维统计分析、MMDetection 图像识别、KG4Story 知识图谱与 RAG、数字展览上线，ChinaVISAP 2025 参赛。
+description: 在南京大学艺术与文化创意实验室，我参与整理六地博物馆的馆藏记录，分析传统云纹，并参与数字展览上线。
 tags:
   - 数据分析
   - MongoDB
   - 知识图谱
 featured: false
 title_en: 'Cultural Heritage Knowledge Graph & Data Analysis'
-description_en: 'NJU Arts & Cultural Creativity Lab: artifact data from six museums with MongoDB ETL, four-dimension cloud-pattern analytics, MMDetection image recognition, KG4Story graph with RAG docs, digital exhibition launch, ChinaVISAP 2025 entry.'
+description_en: 'At Nanjing University, I worked with museum records from six locations, analyzed traditional cloud motifs and helped launch a digital exhibition.'
 order: 7
 spine: 文化遗产与云纹
 spine_en: Cloud Motifs

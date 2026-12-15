@@ -8,6 +8,7 @@ import type { Exhibit } from '@/lib/islandExhibit';
 import type { Island } from '@/lib/island';
 import { useUiPrefs } from './UiPrefs';
 import Landscape from './Landscape';
+import Landmark from './Landmark';
 
 function LocalTime({ location }: { location: string }) {
   const [time, setTime] = useState('');
@@ -32,7 +33,7 @@ function LocalTime({ location }: { location: string }) {
 }
 
 export default function Hero({ island }: { island: Island }) {
-  const { lang, t, theme } = useUiPrefs();
+  const { lang, t, theme, visited, setGuideOpen } = useUiPrefs();
   const copy = island[lang];
   const stage = useRef<HTMLSpanElement>(null);
   const entrance = useEntrance();
@@ -75,7 +76,7 @@ export default function Hero({ island }: { island: Island }) {
       entrance.current = model;
     };
   },[theme,entrance]);
-  return <main className="landing" data-departing={departing || undefined}>
+  return <main id="main" tabIndex={-1} className="landing" data-departing={departing || undefined}>
     <div className="identity">
       <h1 key={copy.name} aria-label={copy.name} style={{ '--letters': Array.from(copy.name).length } as React.CSSProperties}>
         {Array.from(copy.name).map((char, i) => <span aria-hidden key={i} style={{ animationDelay: `${i * .065}s` }}>{char}</span>)}
@@ -90,7 +91,7 @@ export default function Hero({ island }: { island: Island }) {
     </div>
     <Link className="moongate" href="/world" onNavigate={enter} aria-label={lang==='zh' ? `展开${copy.title}` : `Unfold ${copy.title}`} data-pointer="open">
       <span ref={stage} className="exhibit" aria-hidden />
-      {fallback && <Landscape />}
+      {fallback ? <Landscape /> : <span className="exhibit-poster" aria-hidden><span className="stamp"><Landmark id="projects"/></span></span>}
       <span className="exhibit-caption" aria-hidden>
         <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.4"><path d="M8 3H3v5m9-5h5v5M3 12v5h5m9-5v5h-5"/><circle cx="10" cy="10" r="2" fill="currentColor" stroke="none"/></svg>
         {lang==='zh' ? `点击展开${copy.title}` : `Unfold ${copy.title}`}
@@ -98,7 +99,10 @@ export default function Hero({ island }: { island: Island }) {
     </Link>
     <div className="landing-foot">
       <LocalTime location={copy.location} />
-      <span>© {new Date().getFullYear()}　{island.en.name}</span>
+      <button type="button" className="guide-shortcut" aria-haspopup="dialog" onClick={() => setGuideOpen(true)}>
+        <span aria-hidden>{Array.from({ length: 4 }, (_, i) => <i key={i} data-filled={i<visited.length || undefined}/>)}</span>
+        {lang==='zh'?'游岛手册':'Island guide'} <span className="sr-only">{visited.length}/4</span> ↗
+      </button>
     </div>
   </main>;
 }

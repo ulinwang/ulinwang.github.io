@@ -1,13 +1,13 @@
 ---
 title: kimusic — AI 音乐创作工具链
-description: 概念→蓝图→代码→MP3 五步工作流，MIDI 生成 + FluidSynth/FFmpeg 渲染的 AI 音乐创作工具链。
+description: 用一句话描述想听的音乐，经过编曲、生成 MIDI 和音频渲染，得到一段可以播放的 MP3。
 tags:
   - AI 工具链
   - Python
 link: https://github.com/ulinwang/kimusic
 featured: false
 title_en: 'kimusic — AI Music Production Pipeline'
-description_en: 'A five-step concept-to-blueprint-to-code-to-MP3 workflow; MIDI generation rendered through FluidSynth/FFmpeg.'
+description_en: 'Describe a piece of music in words. A five-step process takes it from an arrangement plan to a playable MP3.'
 order: 8
 spine: kimusic
 spine_en: kimusic

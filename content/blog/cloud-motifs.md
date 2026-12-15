@@ -4,6 +4,7 @@ title_en: Four ways to look at a cloud motif
 date: '2026-12-14'
 published: true
 related: cultural-heritage-kg
+interactive: clouds
 description: 同一批馆藏记录，分别按分类、技法、材质和来源地来读。
 description_en: Reading the same set of records by category, technique, material and origin.
 body_en: |
@@ -15,7 +16,7 @@ body_en: |
 
   ## Reading the charts
 
-  The cloud motif analysis uses the Traditional Chinese Cloud Motifs Report dataset. The four charts use a different grouping each time. A category describes the motif, a technique describes the making of the object, and a material describes its physical carrier. Origin adds a geographic dimension.
+  The cloud motif analysis uses the Traditional Chinese Cloud Motifs Report dataset. The four charts use a different grouping each time. Category groups catalog entries by object type. Technique describes how an object was made, while material tells us what carries the motif. Origin adds a geographic dimension.
 
   A distribution in the collection alone cannot establish how widespread a motif was historically. The project canvas contains all four original charts for comparison.
 ---
@@ -28,6 +29,6 @@ body_en: |
 
 ## 把四张图放在一起读
 
-云纹分析使用《中国传统云纹报告》的数据。同一批记录可以按四个维度分别归组。分类描述图案，技法描述制作过程，材质说明纹样的载体。最后加上来源地，就能从地域分布重新观察这些记录。
+云纹分析使用《中国传统云纹报告》的数据。同一批记录可以按四个维度分别归组。分类记录了器物所属的门类，技法描述制作过程，材质说明纹样的载体。再按来源地归组，还要分清记录里写的是制作地还是发现地。
 
 读图时要留意统计范围。某一类纹样在这批记录里出现得多，单凭这一点还无法判断它在历史上有多普遍。作品画布里保留了四张原始分析图，可以并排查看。

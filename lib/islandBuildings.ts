@@ -1,6 +1,7 @@
 import * as T from 'three';
 import type { SiteId } from './island';
 import { Model, type XYZ } from './islandShapes';
+import { blossom } from './islandPlants';
 
 const cream = 0xfff4d5, amber = 0xffbf46, oak = 0xad633d, cocoa = 0x673e38;
 const teal = 0x258e83, pine = 0x13575e, blue = 0x4974be, navy = 0x214069, coral = 0xe55741;
@@ -16,7 +17,13 @@ function doorway(m: Model, x: number, y: number, z: number, frame: number, door:
   m.drum(.149,.149,.027,[x,y+.854,z+.161],porthole,32,flat);
   m.box([.31,.029,.031],[x,y+.854,z+.174],frame);
   m.box([.028,.31,.031],[x,y+.854,z+.175],frame);
-  m.soft([.33,.084,.048],[x,y+.395,z+.155],frame,.019);
+  for (const side of [-1,1]) {
+    m.box([.018,.483,.014],[x+side*.143,y+.32,z+.124],frame);
+    m.box([.104,.037,.022],[x-.269,y+.393+side*.228,z+.14],brass);
+  }
+  m.soft([.33,.084,.048],[x,y+.395,z+.155],brass,.019);
+  m.box([.255,.028,.016],[x,y+.399,z+.177],cocoa);
+  m.drum(.067,.067,.022,[x+.222,y+.535,z+.144],frame,18,flat);
   m.oval([.049,.049,.056],[x+.22,y+.535,z+.172],amber,2);
   m.soft([.94,.106,.39],[x,y-.012,z+.19],cream,.042);
 }
@@ -36,7 +43,7 @@ function planter(m: Model, x: number, y: number, z: number) {
   for (let i=-1;i<=1;i++) {
     const h = y+.348-.044*i*i;
     m.oval([.093,.136,.097],[x+i*.096,h,z],i ? 0x318461 : 0x75b746,1,[0,0,-i*.62]);
-    m.oval([.054,.052,.054],[x+i*.117,h+.085,z+.046],i ? 0xff8780 : amber);
+    blossom(m,[x+i*.117,h+.083,z+.081],.086,i ? 0xff7772 : 0xfff2af,[i*.31,.43,.86]);
   }
 }
 
@@ -49,6 +56,20 @@ function sideWindows(m: Model, w: number, y: number, frame: number) {
       m.box([.04,.71,.038],[side*(w+.092),y+.42,z],cream);
       m.box([.04,.042,.432],[side*(w+.092),y+.455,z],cream);
       m.soft([.212,.085,.625],[side*(w+.049),y,z],oak,.027);
+    }
+  }
+}
+
+function backWindows(m: Model, z: number, y: number, frame: number) {
+  for (const x of [-.45,.45]) {
+    m.arch(.596,.734,.046,[x,y,z],frame,Math.PI);
+    m.arch(.496,.64,.03,[x,y+.043,z-.049],glass,Math.PI);
+    m.box([.036,.63,.029],[x,y+.36,z-.088],cream);
+    m.box([.509,.033,.027],[x,y+.396,z-.088],cream);
+    m.soft([.71,.091,.221],[x,y,z-.075],oak,.033);
+    for (const side of [-1,1]) {
+      m.oval([.145,.12,.105],[x+side*.119,y+.111,z-.133],[pine,0x91c74d],1);
+      blossom(m,[x+side*.105,y+.176,z-.215],.082,0xff9467,[0,.4,-1]);
     }
   }
 }
@@ -70,11 +91,16 @@ function library(m: Model) {
     m.soft([2.286,.105,2.28],[side*.784,2.486,0],pine,.045,tilt);
     m.soft([2.235,.19,2.215],[side*.833,2.595,0],cream,.062,tilt);
     for (const f of [-1,1]) {
-      m.box([2.173,.018,.022],[side*.833,2.596,f*1.106],0xd3aa70,tilt);
-      m.box([.098,.29,.242],[side*1.608,1.889,f*.754],brass,tilt);
+      for (const offset of [-.04,.012,.058]) {
+        m.box([2.164,.012,.016],[side*(.833+offset*.695),2.595+offset*.72,f*1.106],0xcfa765,tilt);
+      }
+      m.soft([.16,.34,.206],[side*1.61,1.914,f*.932],brass,.026,tilt);
+      m.oval([.038,.036,.04],[side*1.708,2.009,f*.937],amber,1);
     }
     m.soft([2.424,.14,2.39],[side*.838,2.756,0],teal,.066,tilt);
-    for (let j=-3;j<=3;j++) m.soft([2.36,.043,.07],[side*.902,2.804,j*.31],0x3bad96,.021,tilt);
+    for (let j=-3;j<=3;j++) m.soft([2.36,.043,.062],[side*.902,2.804,j*.31],0x3bad96,.021,tilt);
+    m.bar([side*1.624,1.831,-1.129],[side*1.624,1.831,1.129],.053,pine,12);
+    m.curve([[side*1.585,1.824,-.794],[side*1.352,1.659,-.794],[side*1.31,1.386,-.794],[side*1.31,.354,-.794],[side*1.44,.254,-.794]],.039,brass,15);
     const x = side*.831;
     m.soft([.65,.904,.102],[x,.865,.946],cocoa,.042);
     for (let j=0;j<3;j++) {
@@ -109,7 +135,26 @@ function library(m: Model) {
   doorway(m,0,.225,.911,cocoa,teal);
   m.soft([1.165,.117,.36],[0,.083,1.337],0xeaa360,.037);
   sideWindows(m,1.26,.485,cream);
+  backWindows(m,-.909,.638,teal);
   awning(m,1.625,.943,2.38,coral);
+  const bookmark = new T.Shape();
+  bookmark.moveTo(0,0);
+  bookmark.lineTo(.212,0);
+  bookmark.lineTo(.212,-.521);
+  bookmark.lineTo(.106,-.412);
+  bookmark.lineTo(0,-.521);
+  bookmark.closePath();
+  m.add(new T.ExtrudeGeometry(bookmark,{depth:.035,bevelEnabled:false}),coral,[.771,2.672,1.156],[0,0,-.11]);
+  m.oval([.048,.048,.017],[.891,2.543,1.19],amber,2);
+  for (const side of [-1,1]) {
+    const vine = new T.CatmullRomCurve3([new T.Vector3(side*1.631,1.831,1.076),new T.Vector3(side*1.273,1.702,1.15),new T.Vector3(side*1.319,1.173,1.09),new T.Vector3(side*1.238,.857,1.103)]);
+    m.add(new T.TubeGeometry(vine,14,.016,6),pine,[0,0,0]);
+    for (let j=0;j<9;j++) {
+      const p = vine.getPointAt(j/9), s = j%2?1:-1;
+      m.oval([.093,.043,.054],[p.x+s*.061,p.y,p.z],[pine,0x85c14f],1,[0,0,s*.59]);
+      if (j%3===1) blossom(m,[p.x,p.y,p.z+.051],.063,cream);
+    }
+  }
 }
 
 function observatory(m: Model) {
@@ -117,7 +162,7 @@ function observatory(m: Model) {
   m.drum(1.111,1.145,1.52,[0,.959,0],cream,48);
   m.drum(1.166,1.166,.161,[0,.286,0],0x7ab6de,48);
   m.drum(1.278,1.278,.184,[0,1.744,0],navy,48);
-  m.drum(1.278,1.278,.052,[0,1.788,0],amber,48);
+  m.drum(1.291,1.291,.052,[0,1.788,0],amber,48);
   m.drum(.98,1.012,.51,[0,2.069,0],0x95cbe2,48);
   for (let i=0;i<16;i++) {
     const a = i*Math.PI/8;
@@ -135,11 +180,25 @@ function observatory(m: Model) {
   m.add(new T.SphereGeometry(1.018,40,20,0,2*Math.PI,0,Math.PI/2),blue,[0,2.373,0]);
   for (let i=0;i<5;i++) m.add(new T.TorusGeometry(1.017,.024,8,36,Math.PI),0x85c1ed,[0,2.372,0],[0,i*Math.PI/5,0]);
   m.oval([.098,.11,.098],[0,3.394,0],amber,2);
-  m.bar([0,2.684,0],[.751,3.591,1.12],.263,navy,30);
-  m.bar([.438,3.213,.655],[.714,3.55,1.065],.28,cream,30);
-  m.bar([.695,3.524,1.034],[.795,3.647,1.185],.322,amber,32);
-  m.bar([.791,3.64,1.182],[.812,3.667,1.212],.245,navy,32);
-  m.oval([.062,.051,.054],[.732,3.773,1.212],0x9ff5ff,2);
+  for (let i=0;i<40;i++) {
+    const a = i*Math.PI/20;
+    m.box([.021,i%5?.044:.091,.021],[Math.sin(a)*1.053,2.35,Math.cos(a)*1.053],i%5?cream:amber,[0,a,0]);
+    if (i%4!==0) continue;
+    const h = i%8?.38:.612, r = Math.sqrt(1.018**2-h*h);
+    const center: XYZ = [Math.sin(a)*r,2.373+h,Math.cos(a)*r];
+    m.oval([.026,.102,.026],center,amber,1,[0,a,0]);
+    m.oval([.067,.024,.028],center,amber,1,[0,a,0]);
+  }
+  const scope = (t: number): XYZ => [t*.812,2.684+t*.983,t*1.212];
+  m.bar(scope(0),scope(.66),.263,navy,30);
+  m.bar(scope(.554),scope(.904),.28,cream,30);
+  for (const t of [.559,.65,.844]) m.bar(scope(t),scope(t+.02),.294,t===.65?blue:brass,32);
+  m.bar(scope(.865),scope(.98),.322,amber,32);
+  m.bar(scope(.976),scope(1),.269,navy,32);
+  const lens = new T.SphereGeometry(1,28,14).scale(.221,.221,.055);
+  lens.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,0,1),new T.Vector3(.812,.983,1.212).normalize()));
+  m.add(lens,[0x28458b,0x55cbea],scope(1));
+  m.oval([.052,.052,.046],[.746,3.784,1.235],0xe4fbff,2);
   doorway(m,0,.181,1.111,navy,blue);
   for (const side of [-1,1]) planter(m,side*.617,.156,1.044);
 }
@@ -154,11 +213,26 @@ function cafe(m: Model) {
   for (const x of [-.451,.451]) m.box([.047,.615,.15],[x,.815,.983],cream);
   awning(m,1.335,.941,2.382,amber);
   m.soft([2.191,.108,.408],[0,.558,1.102],0xf4af73,.052);
-  for (const x of [-.564,0,.564]) {
-    m.drum(.088,.058,.138,[x,.673,1.13],cream,18);
-    m.drum(.073,.073,.015,[x,.741,1.13],cocoa,18);
-    m.ring(.043,.014,[x+.086,.692,1.13],cream);
+  for (const x of [-.74,.74]) {
+    m.drum(.133,.108,.022,[x,.623,1.144],cream,18);
+    m.drum(.088,.058,.138,[x,.701,1.133],cream,18);
+    m.drum(.073,.073,.015,[x,.767,1.133],cocoa,18);
+    m.ring(.043,.014,[x+.086,.712,1.133],cream);
+    m.oval([.024,.028,.014],[x,.704,1.208],oak,1,[0,0,-.44]);
   }
+  m.soft([.728,.042,.26],[0,.633,1.133],cream,.021);
+  for (const x of [-.198,.184]) {
+    for (let j=-2;j<=2;j++) {
+      const h = .092-.013*j*j;
+      m.oval([.058,h,h*1.17],[x+j*.061,.674+.004*h,1.119+j*j*.022],[0xb35822,0xffbd50],2,[0,-j*.34,0]);
+    }
+  }
+  for (const x of [-.656,.656]) {
+    m.bar([x,1.284,1.039],[x,1.001,1.039],.009,cocoa);
+    m.oval([.048,.059,.048],[x,.95,1.043],porthole,2);
+    m.drum(.036,.093,.075,[x,1.014,1.043],pine,16);
+  }
+  backWindows(m,-.883,.416,cocoa);
   for (const side of [-1,1]) {
     m.drum(.071,.126,.296,[side*.338,.148,1.423],oak,18);
     m.soft([.343,.107,.314],[side*.338,.335,1.423],coral,.051);
@@ -168,7 +242,11 @@ function cafe(m: Model) {
   m.oval([.717,.097,.614],[0,1.656,0],cream,4);
   m.drum(.498,.341,.519,[0,1.962,0],cream,36);
   m.ring(.494,.047,[0,2.21,0],cream,flat);
-  m.drum(.453,.453,.018,[0,2.204,0],cocoa,36);
+  m.drum(.453,.453,.018,[0,2.204,0],oak,36);
+  for (let i=0;i<4;i++) {
+    for (const side of [-1,1]) m.oval([.151-i*.019,.009,.069],[side*(.104-.013*i),2.214,-.18+i*.12],cream,2,[0,side*.47,0]);
+  }
+  m.bar([0,2.215,-.29],[0,2.215,.29],.016,cream);
   m.ring(.214,.066,[.49,1.989,0],cream);
   m.oval([.129,.173,.054],[0,1.972,.421],oak,3,[-.29,0,-.36]);
   m.bar([-.048,1.834,.43],[.048,2.103,.51],.019,cream);
@@ -188,11 +266,26 @@ function postOffice(m: Model) {
     const pos = (r: number): XYZ => [Math.sin(a)*r,2.107,Math.cos(a)*r];
     m.drum(.391,.391,.073,pos(.595),cocoa,32,[Math.PI/2,0,-a]);
     m.drum(.333,.333,.032,pos(.644),cream,32,[Math.PI/2,0,-a]);
+    m.ring(.349,.022,pos(.649),amber,[0,a,0]);
+    for (let hour=0;hour<12;hour++) {
+      const angle = hour*Math.PI/6, dx = .281*Math.sin(angle);
+      const point = pos(.664);
+      point[0] += dx*Math.cos(a);
+      point[1] += .281*Math.cos(angle);
+      point[2] -= dx*Math.sin(a);
+      m.box([.025,hour%3?.041:.069,.016],point,hour%3?brass:coral,[0,a,-angle]);
+    }
     m.bar(pos(.681),[Math.sin(a)*.681,2.353,Math.cos(a)*.681],.029,navy);
     m.bar(pos(.681),[Math.sin(a)*.681+Math.cos(a)*.177,2.039,Math.cos(a)*.681-Math.sin(a)*.177],.029,navy);
     m.oval([.05,.05,.05],pos(.687),coral);
   }
   sideWindows(m,1.004,.361,coral);
+  backWindows(m,-.876,.38,coral);
+  for (const side of [-1,1]) {
+    m.bar([side*.936,.296,.814],[side*.936,1.241,.814],.058,coral);
+    m.bar([side*.865,1.122,.914],[side*.865,1.262,.914],.034,brass);
+    for (let i=0;i<5;i++) m.box([.044,.066,.022],[.457+side*(.023+.073*i),.562,1.004],i%2?blue:coral,[0,0,-.34]);
+  }
   doorway(m,-.45,.15,.876,cocoa,coral);
   m.soft([.814,.584,.099],[.457,.805,.906],coral,.047);
   m.soft([.711,.475,.078],[.457,.808,.961],cream,.032);
